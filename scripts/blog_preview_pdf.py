@@ -16,6 +16,7 @@ from scripts.config import PROJECT_ROOT, ensure_within_workspace, get_run_dir
 
 IMAGE_COMMENT_RE = re.compile(r"^<!--\s*(?:\[이미지\s*\d+\]\s*)?([^:]+):\s*(runs/[^\s>]+\.(?:png|jpe?g|webp))[^>]*-->$", re.IGNORECASE)
 BOLD_RE = re.compile(r"\*\*(.+?)\*\*")
+ITALIC_RE = re.compile(r"(?<!\*)\*(?!\*)(.+?)(?<!\*)\*(?!\*)")
 INLINE_CODE_RE = re.compile(r"`([^`]+)`")
 ORDERED_RE = re.compile(r"^\d+\.\s+(.*)$")
 
@@ -23,6 +24,7 @@ ORDERED_RE = re.compile(r"^\d+\.\s+(.*)$")
 def _inline_format(text: str) -> str:
     escaped = html.escape(text)
     escaped = BOLD_RE.sub(r"<strong>\1</strong>", escaped)
+    escaped = ITALIC_RE.sub(r"<em>\1</em>", escaped)
     escaped = INLINE_CODE_RE.sub(r"<code>\1</code>", escaped)
     return escaped
 
@@ -179,110 +181,118 @@ def render_blog_preview_html(markdown_text: str, *, meta_badge: str = "블로그
 <style>
   @page {{
     size: A4;
-    margin: 15mm 14mm;
+    margin: 12mm 14mm;
   }}
   * {{ box-sizing: border-box; }}
   body {{
     margin: 0;
     padding: 0;
     background: #ffffff;
-    color: #1f2430;
+    color: #242933;
     font-family: "Apple SD Gothic Neo", "Pretendard", "Malgun Gothic", sans-serif;
     font-size: 14px;
-    line-height: 1.72;
+    line-height: 1.7;
     word-break: keep-all;
+    letter-spacing: -0.01em;
   }}
   .post {{
-    max-width: 680px;
+    max-width: 640px;
     margin: 0 auto;
   }}
   .meta-badge {{
     display: inline-block;
     padding: 4px 12px;
     border-radius: 999px;
-    background: #181a20;
-    color: #ffe85c;
+    background: #f2f4f8;
+    color: #4b5563;
     font-size: 11px;
     font-weight: 700;
-    letter-spacing: 0.02em;
-    margin-bottom: 10px;
+    letter-spacing: 0.01em;
+    margin-bottom: 12px;
   }}
   h1 {{
-    font-size: 24px;
-    line-height: 1.35;
-    margin: 0 0 12px;
-    color: #111318;
+    font-size: 25px;
+    line-height: 1.38;
+    margin: 0 0 16px;
+    color: #111827;
     font-weight: 800;
+    letter-spacing: -0.02em;
   }}
   .title-rule {{
     border: 0;
-    border-top: 2px solid #181a20;
-    margin: 0 0 18px;
+    border-top: 1px solid #e5e7eb;
+    margin: 0 0 22px;
   }}
   h2 {{
-    font-size: 17px;
-    line-height: 1.4;
-    margin: 26px 0 10px;
-    padding: 6px 12px;
-    border-left: 5px solid #e8455a;
-    background: #faf8f2;
-    color: #111318;
+    font-size: 18px;
+    line-height: 1.45;
+    margin: 22px 0 10px;
+    padding: 0 0 7px;
+    border-bottom: 2px solid #191f28;
+    color: #191f28;
+    font-weight: 800;
+    letter-spacing: -0.02em;
     break-after: avoid;
   }}
   h3 {{
-    font-size: 15px;
-    margin: 16px 0 8px;
+    font-size: 15.5px;
+    margin: 18px 0 8px;
+    color: #191f28;
     break-after: avoid;
   }}
-  p {{ margin: 0 0 11px; }}
+  p {{ margin: 0 0 10px; }}
   ul, ol {{
-    margin: 6px 0 14px;
+    margin: 6px 0 12px;
     padding-left: 20px;
   }}
-  li {{ margin-bottom: 6px; }}
+  li {{ margin-bottom: 5px; }}
   strong {{
-    color: #111318;
-    background: linear-gradient(transparent 62%, #fff294 62%);
-    padding: 0 1px;
+    color: #111827;
+    background: linear-gradient(transparent 64%, rgba(255, 232, 92, 0.62) 64%);
+    padding: 0 2px;
+    font-weight: 700;
   }}
   .info-table {{
     width: 100%;
     border-collapse: collapse;
-    margin: 12px 0 18px;
-    font-size: 12.5px;
+    margin: 14px 0 20px;
+    font-size: 13px;
     break-inside: avoid;
   }}
   .info-table th, .info-table td {{
-    border: 1px solid #d7dbe2;
-    padding: 8px 10px;
+    border-top: 1px solid #e5e8eb;
+    border-bottom: 1px solid #e5e8eb;
+    padding: 10px 12px;
     text-align: left;
     vertical-align: top;
   }}
   .info-table th {{
-    background: #181a20;
-    color: #ffffff;
+    background: #f3f5f9;
+    color: #191f28;
     font-weight: 700;
+    border-top: 2px solid #191f28;
   }}
-  .info-table tbody tr:nth-child(even) {{ background: #f8f9fc; }}
+  .info-table tbody tr:nth-child(even) {{ background: #fafbfc; }}
   .post-image {{
-    margin: 14px auto 18px;
+    margin: 14px auto 16px;
     text-align: center;
     break-inside: avoid;
   }}
   .post-image img {{
-    max-width: 100%;
-    max-height: 440px;
+    max-width: 88%;
+    max-height: 335px;
     width: auto;
     height: auto;
-    border-radius: 12px;
-    border: 1px solid #d7dbe2;
+    border-radius: 14px;
+    border: 1px solid #e5e8eb;
+    box-shadow: 0 8px 24px rgba(17, 24, 39, 0.08);
     display: block;
     margin: 0 auto;
   }}
   .post-image figcaption {{
-    margin-top: 6px;
+    margin-top: 8px;
     font-size: 11.5px;
-    color: #6b7280;
+    color: #6b7684;
   }}
   .missing-image {{
     padding: 12px;
@@ -292,32 +302,34 @@ def render_blog_preview_html(markdown_text: str, *, meta_badge: str = "블로그
     font-size: 12px;
   }}
   blockquote {{
-    margin: 18px 0;
-    padding: 12px 16px;
-    border-left: 4px solid #181a20;
-    background: #fff9d6;
-    border-radius: 8px;
+    margin: 14px 0 16px;
+    padding: 13px 16px;
+    border-left: 4px solid #3182f6;
+    background: #f4f8ff;
+    border-radius: 10px;
+    color: #1f2937;
     font-size: 13.5px;
+    line-height: 1.75;
     break-inside: avoid;
   }}
   .section-rule {{
     border: 0;
-    border-top: 1px solid #e2e6ed;
-    margin: 20px 0;
+    border-top: 1px solid #eceff3;
+    margin: 24px 0;
   }}
   .tag-list {{
-    margin-top: 14px;
+    margin-top: 16px;
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
+    gap: 7px;
     break-inside: avoid;
   }}
   .tag {{
     display: inline-block;
-    padding: 4px 10px;
+    padding: 5px 12px;
     border-radius: 999px;
-    background: #f0f3f8;
-    color: #2c3e50;
+    background: #f2f4f6;
+    color: #333d4b;
     font-size: 12px;
     font-weight: 600;
   }}

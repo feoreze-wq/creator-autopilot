@@ -800,6 +800,12 @@ def generate_comic(
     use_char_ref = board.track != ComicTrack.info_cardnews
     avatar_left = raw_dir / "avatar_left.png"
     avatar_right = raw_dir / "avatar_right.png"
+    if first_raw_path is not None and board.locked_anchor_id:
+        anchor_dir = first_raw_path.parent
+        if not avatar_left.is_file() and (anchor_dir / "avatar_left.png").is_file():
+            avatar_left = anchor_dir / "avatar_left.png"
+        if not avatar_right.is_file() and (anchor_dir / "avatar_right.png").is_file():
+            avatar_right = anchor_dir / "avatar_right.png"
     for idx, panel in enumerate(board.panels, start=1):
         out_png = final_dir / f"{panel.panel_id}.png"
         if board.card_theme in {CardTheme.magazine_note, CardTheme.chat_ui}:

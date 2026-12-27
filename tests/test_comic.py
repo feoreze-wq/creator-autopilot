@@ -304,3 +304,36 @@ def test_modern_card_themes_magazine_note_and_chat_ui_zero_api_cost(tmp_path: Pa
 
     # 두 모던 테마는 이미지 API를 전혀 호출하지 않아야 함 ($0)
     assert fake_client.models.generate_content.call_count == 0
+
+    # locked_anchor_id 폴더의 아바타가 raw_dir에 없을 때 자동 참조되는지 검증
+    anchor_dir = tmp_path / "anchor_ip"
+    anchor_dir.mkdir()
+    sheet_p = anchor_dir / "sheet.jpg"
+    Image.new("RGB", (64, 64), (200, 200, 200)).save(sheet_p, format="JPEG")
+    Image.new("RGB", (64, 64), (10, 120, 240)).save(anchor_dir / "avatar_left.png", format="PNG")
+    Image.new("RGB", (64, 64), (240, 180, 10)).save(anchor_dir / "avatar_right.png", format="PNG")
+
+    chat_dir = runs_dir / "t_chat_anchor"
+    chat_dir.mkdir(parents=True)
+    chat_board = {
+        "run_id": "t_chat_anchor",
+        "title": "아바타 승계 테스트",
+        "track": "info_cardnews",
+        "card_theme": "chat_ui",
+        "locked_anchor_id": "anchor_ip",
+        "panels": [
+            {"panel_id": "panel_01", "is_cover": True, "headline_line1": "알림", "headline_line2": "테스트"},
+            {"panel_id": "panel_02", "hero_stat": "대화", "info_rows": [{"speaker": "민수", "title": "질문"}]},
+        ],
+    }
+    (chat_dir / "comic_storyboard.json").write_text(json.dumps(chat_board, ensure_ascii=False), encoding="utf-8")
+    from unittest.mock import patch
+    from scripts.comic_themes import render_chat_ui_panel as real_render_chat
+
+    with patch("scripts.step_comic.resolve_anchor_image", return_value=sheet_p), patch(
+        "scripts.step_comic.render_chat_ui_panel",
+        wraps=real_render_chat,
+    ) as mock_render:
+        generate_comic("t_chat_anchor", runs_dir=runs_dir, api_key="", fonts_dir=FONTS_DIR, client=fake_client)
+    assert mock_render.call_args.kwargs["avatar_left_path"] == anchor_dir / "avatar_left.png"
+    assert mock_render.call_args.kwargs["avatar_right_path"] == anchor_dir / "avatar_right.png"
