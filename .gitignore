@@ -1,0 +1,45 @@
+# Secrets & machine-local rules
+.env
+.env.*
+!.env.example
+.agents/rules/localrule.md
+
+# Virtualenv & caches
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+
+# Runtime data & local/large assets
+runs/
+data/
+assets/audio/
+assets/fonts/
+assets/locked_anchors/
+
+# Media, fonts, temporary & log files
+*.mp4
+*.mov
+*.wav
+*.mp3
+*.m4a
+*.ogg
+*.flac
+*.aac
+*.png
+*.jpg
+*.webp
+*.ttf
+*.otf
+*.ttc
+*.crdownload
+*.tmp
+*.log
+
+# OS junk
+.DS_Store
+._*
+Thumbs.db

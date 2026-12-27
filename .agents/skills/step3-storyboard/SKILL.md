@@ -1,0 +1,34 @@
+---
+name: step3-storyboard
+description: 02_analyze/synthesis.json과 channel_bible.md, 잠긴 앵커 제약을 반영해 03_storyboard.json을 작성하고 step3_validate ALL PASS까지 최대 3회 자가 수정하는 스킬.
+---
+
+# step3-storyboard
+
+## 입력
+- `data/hook_library.json` (인기 채널 검증 훅·오프닝 자막 패턴 라이브러리, 존재 시)
+- `runs/{run_id}/01_collect/fact_pack.json` (정밀 데이터 모드·존재 시)
+- `runs/{run_id}/02_analyze/synthesis.json`
+- `channel_bible.md`
+- `runs/{run_id}/00_run_config.json`
+- 잠긴 `AnchorPack` 제약(`anchor_ids`, `product`의 `forbidden_angles`)
+
+## 작성 규칙 (`schemas/storyboard.py`)
+- 총 길이: `30~60초` (컷당 유효 `3.5~5.5초`, 스키마 허용 `2.0~8.0초`)
+- `0~3초` 내 강력한 훅(`hook_text`) 필수
+- 한국어 자막(`subtitle_lines`): 한 줄 최대 `12자`, 컷당 최대 `2줄`
+- 영상 생성 프롬프트(`visual_prompt`) 내 한글 렌더링 금지 명시
+- `sfx_cue`와 `anchor_ids`를 명확히 기재
+- 영상 성격에 맞는 `content_style` 지정 (`info` +15% / `review` +8% / `story` +0% / `breaking` +18% / `senior` -5%·86px·-24dB)
+- `breaking` 스타일 `hook_text`에는 `BlackHanSans` 미지원 기호 가운뎃점(`·`) 대신 `/`를 사용한다
+- `00_run_config.json`에 `series_id`가 있으면 `series_manager context`로 직전 화 떡밥을 이어받고 이미 다룬 팩트 중복을 피한다
+- `00_run_config.json`에 `visual_style`이 지정된 경우 `effective_visual_style_bible()` 문장을 `03_storyboard.json`의 `visual_style_bible` 및 각 컷 `visual_prompt`에 일관 반영한다
+- 뉴스 문어체 대신 친근한 구어체·공감 질문·손실회피 훅·**내 지갑 숫자 환산**을 사용하고, 핵심어에 작은따옴표(`‘...’`)를 활용해 자막 컬러 하이라이트를 유도한다
+- 7~10초 지점에 중반 마이크로 훅(재점화 문구)을 넣고, 마지막 컷은 첫 컷과 이어지는 루프 엔딩으로 마무리한다
+- 감으로 훅을 작성하지 말고 `data/hook_library.json`의 고조회수 훅 유형(숫자·손실회피·질문·랭킹·오프닝 호흡)을 참고해 `hook_text`와 초반 2컷 자막을 설계한다
+- 정밀 팩트(`fact_pack.json`)가 있으면 수치·날짜·출처를 원문 그대로 자막·나레이션·비주얼 프롬프트에 반영하고 임의 수치 추측(환각) 금지
+- 수정 요청 시 기존 `locked: true` 컷은 내용·캐시 유지
+
+## 검증 루프
+- `03_storyboard.json` 작성 후 `step3_validate`를 실행한다.
+- 실패 시 오류 항목만 반영해 **최대 3회** 자가 수정하며 ALL PASS를 확보한다.
