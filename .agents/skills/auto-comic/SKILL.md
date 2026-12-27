@@ -7,9 +7,10 @@ description: SNS용 인스타툰/캐러셀 만화(4:5 1080x1350 또는 1:1 1080x
 
 ## 1. 호출 즉시 규칙 — 통합 4단계 대화형 흐름 (Step 0 → Gate 0-A → Gate 0-B)
 - **단계별 순차 질문 원칙 (필수)**: 한 번에 여러 단계를 몰아 묻지 말고 현재 단계(`Step 0 → Gate 0-A → Gate 0-B → Gate 1`) **1개만 질문·확정한 뒤** 다음 단계로 넘어간다. (단, 사용자가 먼저 여러 항목을 한꺼번에 입력한 경우 이미 확정된 단계는 중복 질문 없이 건너뛴다.)
-- **Step 0 (메인 캐릭터 IP 확인)**: 먼저 `python -m scripts.character_forge list`로 채널 메인 캐릭터(IP) 존재 여부를 확인한다. 비어 있으면 `story_webtoon` / `chat_ui` 제작 전 **메인 캐릭터 생성·잠금(`character_forge create`)을 먼저 유도**한다 (`info_cardnews` 오브젝트·매거진 전용은 건너뛰기 가능).
+- **Step 0 (기본 메인 캐릭터 IP 확인)**: 먼저 `python -m scripts.character_forge list`로 채널 메인 캐릭터(IP) 존재 여부를 확인한다. 비어 있으면 `story_webtoon` / `chat_ui` 제작 전 **메인 캐릭터 생성·잠금(`character_forge create`)을 먼저 유도**한다 (`info_cardnews` 오브젝트·매거진 전용은 건너뛰기 가능). 이미 있으면 바로 Gate 0-A로 진행한다.
 - **Gate 0-A (공통 뼈대 확정 — 1턴)**:
   - 콘텐츠 목적(`스토리` | `정보` | `마케팅`) & 전개 방식(**`단편` `runs/singles/{slug}`** | **`시리즈` `runs/series/{series_id}/ep{NN}_{slug}/{story|card_magazine|card_chat}`**, `series_manager list`·`context`·`next-run-id` 활용; 회차 공통 배포 팩은 `ep{NN}_{slug}/06_publish/`)
+  - **캐릭터 규칙**: 단편은 기본 메인 캐릭터 자동 적용(`info_cardnews` 오브젝트/매거진 전용 제외). 시리즈는 기존 `anchor_ids` 자동 승계(신규 시리즈는 Gate 0-B에서 캐릭터 선택/신규 생성 후 진행).
   - 제작 트랙: `story_webtoon`(2컷 수직 분할 2인 티키타카) | `info_cardnews`(실전 정보형) | `osmu_twin`(동일 주제 웹툰+카드뉴스 세트) | `hybrid`
   - 주제
 - **Gate 0-B (트랙 맞춤 옵션 — 1턴, 해당 항목만 질문)**:

@@ -36,8 +36,8 @@
 
 | 단계 | 확정 항목 | 비고 |
 | :--- | :--- | :--- |
-| **Step 0** | 메인 캐릭터(IP) 확인 (`character_forge list`) | 없으면 생성·잠금 유도 (`info_cardnews` 매거진/오브젝트 전용은 생략 가능) |
-| **Gate 0-A (공통)** | 목적 · 단편(`singles`)/시리즈(`series`) · 포맷 · 주제 | `series_manager list`/`context`/`next-run-id` 연동 |
+| **Step 0** | 기본 메인 캐릭터(IP) 확인 (`character_forge list`) | 비어 있을 때만 생성 유도; 이미 있으면 바로 Gate 0-A 진행 |
+| **Gate 0-A (공통)** | 목적 · 단편(`singles` = **기본 메인 캐릭터 자동**)/시리즈(`series` = **캐릭터 선택·승계**) · 포맷 · 주제 | `series_manager list`/`context`/`next-run-id` 연동 |
 | **Gate 0-B (맞춤)** | **타겟 독자/말투 · CTA** + *(쇼츠)* 엔진·화풍·참조 / *(스토리툰)* IP·화풍·비율 / *(카드뉴스)* 테마(`magazine_note`·`chat_ui`·`dark_fintech`)·영수증/치트시트·포인트 컬러 + **PDF 미리보기 여부** | 선택한 포맷 항목만 질문 |
 | **Gate 1 → 생성·마감** | **`$0` 대본 선검수** → 검증기 `ALL PASS` → 생성 → 콘택트 시트/`webtoon_scroll.jpg`/Base64 HTML·PDF 미리보기 검수 | **`/browser` 배포는 별도 요청 시 진행** |
 

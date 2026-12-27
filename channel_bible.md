@@ -5,8 +5,8 @@
 
 ## 0. 통합 제작 진행 가이드라인 (영상 · 웹툰 · 카드뉴스 공통)
 - **단계별 순차 질문 원칙**: 한 번에 여러 단계를 몰아 묻지 말고 현재 단계(`Step 0 → Gate 0-A → Gate 0-B → Gate 1`) **1개만 질문·확정한 뒤** 다음 단계로 넘어간다. (사용자가 먼저 입력한 항목은 중복 질문 없이 스킵)
-1. **Step 0 — 메인 캐릭터(IP) 확인**: `character_forge list` → 비어 있으면 생성·잠금 유도 (`info_cardnews` 매거진/오브젝트 전용은 생략 가능)
-2. **Gate 0-A — 공통 뼈대 확정 (1턴)**: 목적(`영상`/`스토리`/`정보`/`마케팅`) · 전개(`단편 runs/singles/` vs `시리즈 runs/series/{series_id}/ep{NN}_{slug}/`) · 포맷 · 주제
+1. **Step 0 — 기본 메인 캐릭터(IP) 확인**: `character_forge list` → 비어 있으면 생성·잠금 유도 (`info_cardnews` 매거진/오브젝트 전용 생략 가능). **이미 있으면 바로 Gate 0-A 진행**
+2. **Gate 0-A — 공통 뼈대 확정 (1턴)**: 목적(`영상`/`스토리`/`정보`/`마케팅`) · 전개(`단편 runs/singles/` = **기본 메인 캐릭터 자동 적용** / `시리즈 runs/series/{series_id}/ep{NN}_{slug}/` = **캐릭터 선택·신규 생성 또는 기존 `anchor_ids` 승계**) · 포맷 · 주제
 3. **Gate 0-B — 포맷별 맞춤 옵션 (1턴)**:
    - 공통: **타겟 독자/말투 톤** · **CTA 목표** · Gate 1(`$0` 대본 선검수) · `blog_post.md` & Base64 HTML/PDF 미리보기(`blog_preview_pdf.py`) 여부
    - 쇼츠: 영상 엔진(임의 혼합 금지) · `VisualStyle` 화풍 · 참조 이미지 · (Flow 시 로그인 선행 확인)

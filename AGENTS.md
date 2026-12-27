@@ -19,9 +19,10 @@
 ## 3. Step 0(캐릭터 온보딩) & Gate 0 — 통합 4단계 순차 대화 필수
 - `/auto-shorts` 또는 `/auto-comic` 호출 시 제작 스크립트를 선행 실행하지 않는다.
 - **단계별 순차 질문 원칙 (필수)**: 한 번에 여러 단계를 몰아 묻지 말고 `Step 0 → Gate 0-A → Gate 0-B → Gate 1`을 **1턴 1단계씩** 질문·확정한 뒤 다음 단계로 넘어간다. (사용자가 먼저 여러 항목을 한꺼번에 입력한 경우 이미 확정된 단계는 중복 질문 없이 건너뛴다.)
-- **Step 0 (메인 캐릭터 IP 확인)**: `python -m scripts.character_forge list`로 잠긴 캐릭터 존재 여부를 확인하고, 비어 있으면 생성·잠금(`character_forge create`)을 먼저 유도한다 (`info_cardnews` 매거진/오브젝트 전용은 건너뛰기 가능).
+- **Step 0 (기본 메인 캐릭터 IP 확인)**: `python -m scripts.character_forge list`로 잠긴 캐릭터 존재 여부를 확인한다. 비어 있으면 생성·잠금(`character_forge create`)을 먼저 유도한다 (`info_cardnews` 매거진/오브젝트 전용은 건너뛰기 가능). 이미 잠긴 캐릭터가 있으면 별도 질문 없이 Gate 0-A로 진행한다.
 - **Gate 0-A (공통 뼈대 — 1턴)**:
   - 콘텐츠 목적(`영상` | `스토리` | `정보` | `마케팅`) & 전개 방식(**`단편` `runs/singles/{slug}`** | **`시리즈` `runs/series/{series_id}/ep{NN}_{slug}`**, `series_manager list`·`context`·`next-run-id`로 직전 화 떡밥 연결 및 중복 방지)
+  - **캐릭터 자동 규칙**: **단편**은 잠긴 기본 메인 캐릭터를 자동 적용 (매거진/오브젝트 전용·명시 시만 제외). **시리즈**는 기존 시리즈면 `anchor_ids`를 자동 승계하고, 신규 시리즈면 Gate 0-B에서 잠긴 캐릭터 목록 선택 또는 신규 생성(`character_forge create`) 후 진행한다.
   - 제작 포맷: `쇼츠(auto-shorts)` | `스토리툰(story_webtoon)` | `카드뉴스(info_cardnews)` | `OSMU 세트(osmu_twin)`
   - 주제 방식: `A` 벤치마크(`@핸들` / `keyword:` / URL) / `B` 직접 주제 입력 / `C` 정밀 데이터(`opendart:` 기업 공시·재무 / `policy:` 정부 신규 정책 → `fact_data`)
 - **Gate 0-B (포맷별 맞춤 옵션 — 1턴, 해당 항목만 질문)**:
