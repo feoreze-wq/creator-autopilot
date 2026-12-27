@@ -83,6 +83,8 @@ doc/bootstrap_prompt.md 읽고 이 PC에 맞게 폴더·권한 확인 후 로컬
 │   └── test_phase0.py            # 경로 격리·설정·규칙 자동 로드·이식성 단위 테스트
 ├── data/
 ├── runs/
+│   ├── singles/                  # 단편 실행 산출물
+│   └── series/                   # 시리즈 회차별 연속 산출물
 ├── assets/                       # (선택 — 미디어 프로젝트용: fonts/, audio/bgm/, audio/sfx/)
 ├── requirements.txt              # 로컬 의존성 목록 (pip install -r requirements.txt)
 ├── pyproject.toml                # pytest pythonpath = ["."] 등 최소 프로젝트 설정

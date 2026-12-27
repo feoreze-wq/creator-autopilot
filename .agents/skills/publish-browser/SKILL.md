@@ -5,6 +5,13 @@ description: YouTube Studio·Instagram·Threads·네이버 블로그·티스토�
 
 # publish-browser
 
+## 0. 배포 전 콘텐츠 사전 검수 (브라우저 실행 전 필수)
+- 크롬(`/browser`)을 띄우기 전에 `runs/{run_id}/06_publish/publish_pack.json`과 `blog_post.md`를 먼저 검수·정리하고 사용자에게 채널별 요약을 제시한다.
+- **`blog_post.md` SEO 표준 (네이버 블로그 · 티스토리 기준)**:
+  - 분량 **1,800~2,200자** (마크다운 기호·주석 제외 본문 기준)
+  - 섹션별 이미지 첨부 위치 마커(`<!-- [이미지 N] ... -->`)를 `media_paths` 순서와 1:1 일치
+  - **핵심 비교표 1개 이상**, **실전 FAQ Q&A 3개**, **체크리스트 · 추천 해시태그** 포함
+
 ## 1. 사전 로그인 게이트 (절대 생략 금지)
 - 어떠한 업로드·작성 동작도 시작하기 전에 대상 플랫폼 로그인 페이지를 `/browser`로 크롬에 먼저 띄우고 대기한다:
   - **YouTube Studio**: `https://studio.youtube.com`

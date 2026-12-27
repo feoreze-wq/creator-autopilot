@@ -17,7 +17,7 @@
 
 ### 2. SNS 웹툰 & 실전 카드뉴스 파이프라인 (`/auto-comic`)
 - **트랙 A — `story_webtoon` (공감·공유용)**: 6~8페이지(10컷+), 1페이지 2컷 수직 분할, 2인 티키타카, 감정별 말풍선(`speech` / `shout` / `thought`), 입체 효과음(`sfx_text`), 고대비 하단 티저 바(`NEXT >` / `SAVE!`)
-- **트랙 B — `info_cardnews` (저장·유입용)**: 6~8페이지, 4종 동적 레이아웃(`compare` / `warning_ox` / `big_stat` / `checklist`), 숫자·`'강조어'` 인라인 컬러 하이라이트, 본문 무배너(`show_visual_banner=False`)로 표지 1장만 이미지 생성(비용 약 70% 절감)
+- **트랙 B — `info_cardnews` (저장·유입용)**: 6~8페이지, **3종 테마(`CardTheme`)**(`magazine_note` 밝은 크림 종이·형광펜·포스트잇 **\$0** / `chat_ui` 아이폰 잠금화면 알림·캐릭터 카톡방 **\$0** / `dark_fintech` 다크 네이비 기본) × **6종 레이아웃(`CardLayout`)**(`compare` / `warning_ox` / `big_stat` / `checklist` / `receipt` 실물 영수증 / `cheat_sheet` 2×2 1장 요약표), 숫자·`'강조어'` 인라인 컬러 하이라이트
 - **OSMU 트윈(`osmu_twin`) & 세로 스크롤본**: 동일 주제로 웹툰 + 카드뉴스 동시 제작 및 네이버/카카오 웹툰식 `webtoon_scroll.jpg` 자동 출력
 - **품질 게이트**: `step_comic_validate.py` **`[ALL PASS]`** + Gate 1 대본 선검수(`$0`) 통과 전 이미지 생성 차단
 
@@ -25,7 +25,21 @@
 - **메인 캐릭터(IP) 포지 (`character_forge.py`)**: 텍스트로 채널 고정 캐릭터 시트(`sheet.jpg`)와 말투·성격 카드(`character_card.json`)를 `assets/locked_anchors/`에 잠그고 쇼츠·웹툰·Omni 1컷에 자동 참조
 - **시리즈 연재 기억 (`series_manager.py`)**: `data/series/{series_id}.json`에 목적(`video`/`story`/`info`/`marketing`), 포맷, 직전 화 떡밥, 이미 다룬 팩트, 마케팅 `cta_target`, 성과 피드백(`views`/`likes`/`saves`/`shares`)을 누적해 다음 화 기획 시 중복 방지·떡밥 연결
 - **배포 표준 계약 (`schemas/publish_pack.py`)**: `runs/{run_id}/06_publish/publish_pack.json` 및 `blog_post.md` 규격 정의
+- **블로그 미리보기 (`scripts/blog_preview_pdf.py`)**: `blog_post.md` 이미지 마커를 Base64 Data URI로 인라인 내장한 단일 `blog_preview.html` 및 Chrome headless 기반 `blog_preview.pdf` 생성 (외부 pip 0건)
 - **2계층 보안 & 이식성**: `AGENTS.md`(Git 공용, 무경로/무시크릿) vs `.agents/rules/localrule.md`(PC 로컬 전용, `.gitignore` 제외)
+
+---
+
+## 제작 진행 가이드 (영상 · 웹툰 · 카드뉴스 공통 4단계)
+
+> **순차 대화 원칙**: 한 번에 여러 단계를 몰아 묻지 않고 **현재 단계 1개씩** 질문·확정하며 진행합니다. (사용자가 먼저 여러 항목을 입력하면 확정된 단계는 건너뜁니다.)
+
+| 단계 | 확정 항목 | 비고 |
+| :--- | :--- | :--- |
+| **Step 0** | 메인 캐릭터(IP) 확인 (`character_forge list`) | 없으면 생성·잠금 유도 (`info_cardnews` 매거진/오브젝트 전용은 생략 가능) |
+| **Gate 0-A (공통)** | 목적 · 단편(`singles`)/시리즈(`series`) · 포맷 · 주제 | `series_manager list`/`context`/`next-run-id` 연동 |
+| **Gate 0-B (맞춤)** | **타겟 독자/말투 · CTA** + *(쇼츠)* 엔진·화풍·참조 / *(스토리툰)* IP·화풍·비율 / *(카드뉴스)* 테마(`magazine_note`·`chat_ui`·`dark_fintech`)·영수증/치트시트·포인트 컬러 + **PDF 미리보기 여부** | 선택한 포맷 항목만 질문 |
+| **Gate 1 → 생성·마감** | **`$0` 대본 선검수** → 검증기 `ALL PASS` → 생성 → 콘택트 시트/`webtoon_scroll.jpg`/Base64 HTML·PDF 미리보기 검수 | **`/browser` 배포는 별도 요청 시 진행** |
 
 ---
 
@@ -70,11 +84,15 @@
 │   ├── step4_omni.py             # Step 4 Gemini Omni Interactions API 생성기
 │   ├── step4_render.py           # Step 4 FFmpeg 합성 · xfade/tpad · QA
 │   ├── step_comic_validate.py    # 만화/카드뉴스 대본 밀도·글리프 검증기
+│   ├── comic_themes.py           # 모던 카드뉴스 테마 렌더러 (magazine_note · chat_ui, $0)
+│   ├── blog_preview_pdf.py       # blog_post.md → Base64 HTML + Chrome headless PDF 미리보기
 │   └── step_comic.py             # 만화/카드뉴스 합성 · 세로 스크롤본 생성기
 ├── tests/                        # 단위 테스트 스위트
 ├── assets/                       # 로컬 폰트·BGM·SFX·잠긴 앵커 (.gitignore 제외)
-├── data/                         # 시리즈·훅 라이브러리 (.gitignore 제외)
+├── data/                         # 시리즈 기억(series/)·훅 라이브러리 (.gitignore 제외)
 ├── runs/                         # 실행 산출물 (.gitignore 제외)
+│   ├── singles/                  # 단편 산출물
+│   └── series/{series_id}/       # 시리즈 회차별 연속 산출물 (ep01_..., ep02_...)
 ├── AGENTS.md                     # 워크스페이스 공용 에이전트 규칙
 ├── channel_bible.md              # 쇼츠 · 웹툰 · 카드뉴스 제작 규격
 ├── pyproject.toml                # pytest 설정
@@ -133,6 +151,7 @@ python -m scripts.series_manager create \
   --series-id tax_2027 --title "2027 내 통장 지키기" \
   --purpose info --format osmu_twin --anchors kim_semu
 python -m scripts.series_manager context --series-id tax_2027
+python -m scripts.series_manager next-run-id --series-id tax_2027 --slug card_25pct
 ```
 
 ### YouTube Shorts 제작 (`/auto-shorts`)
@@ -152,6 +171,8 @@ python -m scripts.step_comic_validate --run-id <run_id>
 python -m scripts.step_comic --run-id <run_id>
 # 특정 컷 원화만 재성성 시:
 python -m scripts.step_comic --run-id <run_id> --panels panel_03 --force
+# 블로그 원고 → Base64 내장 HTML & PDF 미리보기 생성:
+python -m scripts.blog_preview_pdf --run-id <run_id>
 ```
 
 ### 테스트 실행

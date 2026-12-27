@@ -16,17 +16,20 @@
 - **AI Pro 월 $10 크레딧 (로컬 월 $9.00 소프트 컷)**: Gemini URL 프레임 해부, 일관성 QA, Omni 영상 생성
 - **로컬 실행 ($0)**: TTS, Whisper 자막 타임스탬프, FFmpeg 합성, 규격 QA
 
-## 3. Step 0(캐릭터 온보딩) & Gate 0 — 착수 전 선택 필수
+## 3. Step 0(캐릭터 온보딩) & Gate 0 — 통합 4단계 순차 대화 필수
 - `/auto-shorts` 또는 `/auto-comic` 호출 시 제작 스크립트를 선행 실행하지 않는다.
-- **Step 0 메인 캐릭터(IP) 온보딩**: `python -m scripts.character_forge list`로 잠긴 캐릭터 존재 여부를 확인하고, 비어 있으면 메인 캐릭터 시트 생성·잠금(`character_forge create`)을 먼저 유도한다 (`info_cardnews` 오브젝트 전용은 건너뛰기 가능).
-- 반드시 아래 항목을 사용자에게 제시하고 확정받은 뒤 `runs/{run_id}/00_run_config.json` 또는 `comic_storyboard.json`에 저장한다.
-  0. **콘텐츠 목적 & 전개 방식**: `영상` | `스토리` | `정보` | `마케팅`(`cta_target`) / **`단편`** | **`시리즈`**(`series_manager list`·`context`로 직전 화 떡밥 연결 및 중복 방지)
-  1. **제작 포맷**: `쇼츠(auto-shorts)` | `스토리툰(story_webtoon)` | `카드뉴스(info_cardnews)` | `OSMU 세트(osmu_twin)`
-  2. **주제 방식**: `A` 벤치마크(`@핸들` / `keyword:` / URL) / `B` 직접 주제 입력 / `C` 정밀 데이터(`opendart:` 기업 공시·재무 / `policy:` 정부 신규 정책 → `fact_data`)
-  3. **영상 생성 방식(쇼츠)**: `1` `image_motion` / `2` `google_flow` / `3` `omni_api` / `4` `hybrid_flow` / `5` `hybrid_omni` (**엔진 임의 혼합 금지**: `omni_api` 요청 시 임의로 `hybrid_omni`로 축소하지 않고 비용 비교 후 확정)
-  4. **비주얼 화풍(`VisualStyle`)**: `photorealistic`(실사화) | `pixar_3d`(3D 애니) | `webtoon_2d`(한국 웹툰 2D) | `anime`(감성 애니) | `clay_miniature`(클레이) | `cyber_neon`(사이버 네온 3D)
-  5. **Raw 참조 이미지**: 없음 | 신규 1장(`character` / `product`) | 기존 `locked_anchor`
-  6. **진행 옵션**: `benchmark_auto` 여부(선택 시 Gate 1 확인 강제), `바로생성` 등
+- **단계별 순차 질문 원칙 (필수)**: 한 번에 여러 단계를 몰아 묻지 말고 `Step 0 → Gate 0-A → Gate 0-B → Gate 1`을 **1턴 1단계씩** 질문·확정한 뒤 다음 단계로 넘어간다. (사용자가 먼저 여러 항목을 한꺼번에 입력한 경우 이미 확정된 단계는 중복 질문 없이 건너뛴다.)
+- **Step 0 (메인 캐릭터 IP 확인)**: `python -m scripts.character_forge list`로 잠긴 캐릭터 존재 여부를 확인하고, 비어 있으면 생성·잠금(`character_forge create`)을 먼저 유도한다 (`info_cardnews` 매거진/오브젝트 전용은 건너뛰기 가능).
+- **Gate 0-A (공통 뼈대 — 1턴)**:
+  - 콘텐츠 목적(`영상` | `스토리` | `정보` | `마케팅`) & 전개 방식(**`단편` `runs/singles/{slug}`** | **`시리즈` `runs/series/{series_id}/ep{NN}_{slug}`**, `series_manager list`·`context`·`next-run-id`로 직전 화 떡밥 연결 및 중복 방지)
+  - 제작 포맷: `쇼츠(auto-shorts)` | `스토리툰(story_webtoon)` | `카드뉴스(info_cardnews)` | `OSMU 세트(osmu_twin)`
+  - 주제 방식: `A` 벤치마크(`@핸들` / `keyword:` / URL) / `B` 직접 주제 입력 / `C` 정밀 데이터(`opendart:` 기업 공시·재무 / `policy:` 정부 신규 정책 → `fact_data`)
+- **Gate 0-B (포맷별 맞춤 옵션 — 1턴, 해당 항목만 질문)**:
+  - 공통: **타겟 독자 · 말투 톤** · **CTA 목표**(`저장`/`공유`/`팔로우`/`cta_target`) · Gate 1 대본 선검수(`$0`, 기본 ON) · `blog_post.md` & Base64 HTML/PDF 미리보기(`blog_preview_pdf.py`) 여부
+  - 쇼츠: 영상 생성 방식(`1` `image_motion` / `2` `google_flow` / `3` `omni_api` / `4` `hybrid_flow` / `5` `hybrid_omni`, **엔진 임의 혼합 금지**: `omni_api` 요청 시 임의로 `hybrid_omni`로 축소하지 않고 비용 비교 후 확정) · 비주얼 화풍 6종(`VisualStyle`: `photorealistic`/`pixar_3d`/`webtoon_2d`/`anime`/`clay_miniature`/`cyber_neon`) · Raw 참조 이미지 · `benchmark_auto`/`바로생성`
+  - 스토리툰: 잠긴 캐릭터 IP(`locked_anchor_id`) · 화풍 · 비율(`4:5`/`1:1`) · 페이지 수(`6~8p`)
+  - 카드뉴스: 테마(`magazine_note` 매거진·형광펜·포스트잇 `$0` | `chat_ui` 아이폰 알림·캐릭터 카톡방 `$0` | `dark_fintech`) · 킬러 컷(`receipt` 실물 영수증 + `cheat_sheet` 2×2 1장 요약) · 강조 포인트 컬러 · 비율(`4:5`/`1:1`)
+- 확정 결과를 `runs/{run_id}/00_run_config.json` 또는 `comic_storyboard.json`에 저장한다.
 
 ## 4. Flow 로그인 선행 원칙 (절대 생략 금지)
 - `google_flow`, `hybrid_flow` 또는 Flow 기반 부분 패치 명령을 받으면, 어떠한 `/browser` 조작이나 Flow 작업도 시작하기 전에 반드시 사용자에게 다음을 안내하고 대기한다.
@@ -44,17 +47,17 @@
 - `scripts/flow_download_sync.py`의 `snapshot` / `collect`(Windows) 및 `prepare-inbox` / `verify-inbox`(macOS) 역시 코드 레벨에서 `flow_login_confirmed == True`를 이중 검증한다.
 
 ## 5. 전체 실행 순서
-1. **Step 0 & Gate 0**: 메인 캐릭터 온보딩 + 목적/포맷/단편·시리즈/화풍/옵션 확정 → `00_run_config.json` 또는 `comic_storyboard.json` 저장
+1. **Step 0 → Gate 0-A → Gate 0-B (순차 대화)**: 메인 캐릭터 확인 → 공통 뼈대(목적·단편/시리즈·포맷·주제) → 포맷별 맞춤 옵션(타겟·CTA·화풍/테마·미리보기) 확정 → `00_run_config.json` 또는 `comic_storyboard.json` 저장
 2. **Flow 로그인 선행 확인** (`requires_flow()`가 `True`인 경우 필수)
 3. **Step A (`anchor-forge` / `character_forge`)**: 단일 이미지 정규화 또는 텍스트 기반 메인 캐릭터(IP) 시트 생성·잠금(`assets/locked_anchors/`)
 4. **Step 1 (`01_collect/`)**: 3분기 수집 (`@핸들` / `keyword:` / URL) 또는 정밀 데이터(`fact_collector.py`) + 심층 리서치
 5. **Step 2 (`02_analyze/`)**: 인기 쇼츠 훅 마이닝(`hook_miner.py`) + Gemini 분석 및 텍스트 폴백
 6. **Step 3 (`step3-storyboard` / `step_comic_validate`)**: 스토리보드 작성 및 검증기(`step3_validate` 또는 `step_comic_validate`) **ALL PASS** 확보 (시리즈 시 `series_manager context` 반영)
 7. **Gate 1 (기본 필수 — `$0` 대본 선검수)**: 이미지/Omni 생성 비용 사용 전 대본·반전·팩트 표 확인 (`"바로생성"` 명시 시에만 생략, `benchmark_auto` 시 생략 불가)
-8. **Step 4 (생성·합성·마감)**:
+8. **Step 4 (생성·시각 QA·미리보기 마감)**:
    - 쇼츠: Audio-First TTS(또는 `omni_api` 네이티브 오디오) → 영상/이미지 생성(`locked_anchor_id` 자동 참조) → `xfade`·`tpad` 끝 끊김 방지 + ASS 2줄 투톤 제목/반투명 자막 합성 → 2중 QA + `05_contact_sheet.jpg`
-   - 웹툰/카드뉴스: `step_comic.py` (`story_webtoon` 2컷 분할 / `info_cardnews` 4종 레이아웃·무배너 비용 70% 절감) → `contact_sheet.jpg` + `webtoon_scroll.jpg` 시각 검수
-   - 공통 마감: 시리즈 실행 시 `series_manager add-episode` 누적 + 필요 시 `06_publish/publish_pack.json`·`blog_post.md` 저장
+   - 웹툰/카드뉴스: `step_comic.py` (`story_webtoon` 2컷 분할 / `info_cardnews` 3종 테마 `magazine_note`·`chat_ui`·`dark_fintech` × 6종 레이아웃) → `contact_sheet.jpg` + `webtoon_scroll.jpg` 시각 검수
+   - 공통 마감: 시리즈 실행 시 `series_manager add-episode` 누적 + 필요 시 `06_publish/publish_pack.json`·`blog_post.md` 및 `blog_preview_pdf.py`(Base64 내장 HTML/PDF 미리보기) 생성 (**`/browser` 자동 배포는 제작 단계에서 실행하지 않고 추후 별도 요청 시 진행**)
 
 ## 6. 운용 원칙
 - **쇼츠 1편당 새 채팅 세션**을 사용한다.
