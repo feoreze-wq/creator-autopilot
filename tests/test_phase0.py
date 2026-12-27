@@ -39,6 +39,26 @@ def test_ensure_within_workspace_allows_inside_and_blocks_outside() -> None:
 def test_get_run_dir_blocks_path_traversal() -> None:
     with pytest.raises(ValueError, match="유효하지 않은 run_id"):
         get_run_dir("../escape")
+    with pytest.raises(ValueError, match="유효하지 않은 run_id"):
+        get_run_dir("/abs/path")
+    with pytest.raises(ValueError, match="유효하지 않은 run_id"):
+        get_run_dir("series/s1/ep01/sub/too_deep")
+    with pytest.raises(ValueError, match="유효하지 않은 run_id"):
+        get_run_dir("singles/bad..name")
+
+
+def test_get_run_dir_allows_singles_series_and_build_run_id(tmp_path: Path) -> None:
+    from scripts.config import build_run_id
+
+    single_id = build_run_id("20270115_cat")
+    assert single_id == "singles/20270115_cat"
+    assert get_run_dir(single_id, runs_dir=tmp_path) == (tmp_path / "singles" / "20270115_cat").resolve()
+
+    series_id = build_run_id("yearend", series_id="money_clinic_2027", episode_no=2, sub_track="card_magazine")
+    assert series_id == "series/money_clinic_2027/ep02_yearend/card_magazine"
+    assert get_run_dir(series_id, runs_dir=tmp_path) == (
+        tmp_path / "series" / "money_clinic_2027" / "ep02_yearend" / "card_magazine"
+    ).resolve()
 
 
 def test_load_config_reads_env_and_validates_budget(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:

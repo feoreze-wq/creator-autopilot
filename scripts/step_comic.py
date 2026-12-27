@@ -11,8 +11,9 @@ from typing import Any
 
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
-from schemas.comic import BubblePosition, BubbleStyle, CardLayout, ComicPanel, ComicStoryboard, ComicTrack
+from schemas.comic import BubblePosition, BubbleStyle, CardLayout, CardTheme, ComicPanel, ComicStoryboard, ComicTrack
 from scripts.character_forge import resolve_anchor_image
+from scripts.comic_themes import render_chat_ui_panel, render_magazine_note_panel
 from scripts.config import FONTS_DIR, get_run_dir, load_config, resolve_visual_style_bible
 from scripts.step4_audio import HIGHLIGHT_PATTERN
 from scripts.step4_image import ImageGenError, generate_cut_image
@@ -797,8 +798,36 @@ def generate_comic(
     total = len(board.panels)
 
     use_char_ref = board.track != ComicTrack.info_cardnews
+    avatar_left = raw_dir / "avatar_left.png"
+    avatar_right = raw_dir / "avatar_right.png"
     for idx, panel in enumerate(board.panels, start=1):
         out_png = final_dir / f"{panel.panel_id}.png"
+        if board.card_theme in {CardTheme.magazine_note, CardTheme.chat_ui}:
+            if board.card_theme == CardTheme.magazine_note:
+                render_magazine_note_panel(
+                    panel,
+                    canvas_size=board.aspect.canvas_size,
+                    accent_hex=board.accent_color_hex,
+                    page_idx=idx,
+                    total_pages=total,
+                    out_path=out_png,
+                    fonts_dir=fonts_dir,
+                )
+            else:
+                render_chat_ui_panel(
+                    panel,
+                    canvas_size=board.aspect.canvas_size,
+                    accent_hex=board.accent_color_hex,
+                    page_idx=idx,
+                    total_pages=total,
+                    out_path=out_png,
+                    fonts_dir=fonts_dir,
+                    avatar_left_path=avatar_left if avatar_left.is_file() else None,
+                    avatar_right_path=avatar_right if avatar_right.is_file() else None,
+                )
+            final_paths.append(out_png)
+            rendered_panels.append(panel)
+            continue
         if panel.sub_panels:
             sub_raw_paths: list[Path] = []
             for sub in panel.sub_panels:

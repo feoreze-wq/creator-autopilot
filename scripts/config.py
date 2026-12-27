@@ -19,6 +19,8 @@ TESTS_DIR: Path = PROJECT_ROOT / "tests"
 DATA_DIR: Path = PROJECT_ROOT / "data"
 SERIES_DIR: Path = DATA_DIR / "series"
 RUNS_DIR: Path = PROJECT_ROOT / "runs"
+SINGLES_RUNS_DIR: Path = RUNS_DIR / "singles"
+SERIES_RUNS_DIR: Path = RUNS_DIR / "series"
 DOC_DIR: Path = PROJECT_ROOT / "doc"
 ASSETS_DIR: Path = PROJECT_ROOT / "assets"
 FONTS_DIR: Path = ASSETS_DIR / "fonts"
@@ -34,6 +36,8 @@ REQUIRED_DIRS: tuple[Path, ...] = (
     TESTS_DIR,
     DATA_DIR,
     RUNS_DIR,
+    SINGLES_RUNS_DIR,
+    SERIES_RUNS_DIR,
     DOC_DIR,
     ASSETS_DIR,
     FONTS_DIR,
@@ -343,12 +347,50 @@ def ensure_within_workspace(path: Path | str) -> Path:
     return resolved
 
 
+RUN_SEGMENT_PATTERN = re.compile(r"^[A-Za-z0-9._-]+$")
+MAX_RUN_ID_DEPTH = 4
+
+
+def _validate_run_segment(segment: str, *, label: str = "run_id") -> str:
+    cleaned = (segment or "").strip()
+    if not cleaned or cleaned in {".", ".."} or ".." in cleaned or not RUN_SEGMENT_PATTERN.match(cleaned):
+        raise ValueError(f"유효하지 않은 {label} 입니다: {segment!r}")
+    return cleaned
+
+
+def build_run_id(
+    slug: str,
+    *,
+    series_id: str | None = None,
+    episode_no: int | None = None,
+    sub_track: str | None = None,
+) -> str:
+    """단편(singles/) 또는 시리즈(series/{series_id}/epNN_{slug}) 표준 run_id를 생성한다."""
+    safe_slug = _validate_run_segment(slug, label="slug")
+    if series_id:
+        safe_series = _validate_run_segment(series_id, label="series_id")
+        ep = 1 if episode_no is None else int(episode_no)
+        if ep < 1:
+            raise ValueError(f"episode_no는 1 이상이어야 합니다: {episode_no!r}")
+        parts = ["series", safe_series, f"ep{ep:02d}_{safe_slug}"]
+    else:
+        parts = ["singles", safe_slug]
+    if sub_track:
+        parts.append(_validate_run_segment(sub_track, label="sub_track"))
+    return "/".join(parts)
+
+
 def get_run_dir(run_id: str, runs_dir: Path | None = None) -> Path:
-    """run_id의 경로 순회(../, 슬래시)를 차단하고 run 디렉터리를 반환한다."""
-    if not run_id or "/" in run_id or "\\" in run_id or run_id in {".", ".."} or ".." in run_id:
+    """run_id(평면 또는 singles/ · series/ 하위 최대 4단계)의 경로 순회를 차단하고 run 디렉터리를 반환한다."""
+    if not run_id or "\\" in run_id or run_id.startswith("/") or run_id.endswith("/"):
         raise ValueError(f"유효하지 않은 run_id 입니다: {run_id!r}")
+    segments = run_id.split("/")
+    if len(segments) > MAX_RUN_ID_DEPTH:
+        raise ValueError(f"유효하지 않은 run_id 입니다(깊이 초과): {run_id!r}")
+    for seg in segments:
+        _validate_run_segment(seg, label="run_id")
     base = RUNS_DIR if runs_dir is None else runs_dir
-    run_path = (base / run_id).resolve()
+    run_path = (base / Path(*segments)).resolve()
     if runs_dir is None:
         return ensure_within_workspace(run_path)
     if not run_path.is_relative_to(base.resolve()):

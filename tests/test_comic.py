@@ -276,3 +276,31 @@ def test_info_cardnews_no_banner_skips_image_api_and_renders_all_layouts(tmp_pat
     assert len(res["final_panels"]) == 3
     # 표지(panel_01) 1장만 이미지 API 호출 (본문 2장은 show_visual_banner=False로 비용 0원!)
     assert fake_client.models.generate_content.call_count == 1
+
+
+def test_modern_card_themes_magazine_note_and_chat_ui_zero_api_cost(tmp_path: Path) -> None:
+    runs_dir = tmp_path / "runs"
+    fake_client = MagicMock()
+
+    for theme, run_id in (("magazine_note", "t_mag"), ("chat_ui", "t_chat")):
+        run_dir = runs_dir / run_id
+        run_dir.mkdir(parents=True)
+        board = {
+            "run_id": run_id,
+            "title": f"{theme} 테스트",
+            "track": "info_cardnews",
+            "card_theme": theme,
+            "panels": [
+                {"panel_id": "panel_01", "is_cover": True, "badge_text": "테스트", "headline_line1": "제목 1", "headline_line2": "제목 2", "caption_text": "요약"},
+                {"panel_id": "panel_02", "card_layout": "receipt", "hero_stat": "영수증", "big_stat_label": "합계", "big_stat_value": "직접 제출", "info_rows": [{"title": "항목", "after_text": "50만", "detail": "설명"}]},
+                {"panel_id": "panel_03", "card_layout": "cheat_sheet", "hero_stat": "치트시트", "info_rows": [{"tag": "01", "title": "카드 1", "detail": "요약 1"}, {"tag": "02", "title": "카드 2", "detail": "요약 2"}]},
+            ],
+        }
+        (run_dir / "comic_storyboard.json").write_text(json.dumps(board, ensure_ascii=False), encoding="utf-8")
+        res = generate_comic(run_id, runs_dir=runs_dir, api_key="", fonts_dir=FONTS_DIR, client=fake_client)
+        assert len(res["final_panels"]) == 3
+        with Image.open(res["final_panels"][0]) as img:
+            assert img.size == (1080, 1350)
+
+    # 두 모던 테마는 이미지 API를 전혀 호출하지 않아야 함 ($0)
+    assert fake_client.models.generate_content.call_count == 0

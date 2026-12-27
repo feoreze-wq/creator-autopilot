@@ -15,7 +15,7 @@ from schemas.series import (
     EpisodeRecord,
     SeriesPlan,
 )
-from scripts.config import SERIES_DIR, VisualStyle, ensure_within_workspace
+from scripts.config import SERIES_DIR, VisualStyle, build_run_id, ensure_within_workspace
 
 
 class SeriesError(RuntimeError):
@@ -119,6 +119,18 @@ def append_episode(
     return record
 
 
+def next_episode_run_id(
+    series_id: str,
+    slug: str,
+    *,
+    sub_track: str | None = None,
+    series_dir: Path | None = None,
+) -> str:
+    """시리즈의 다음 회차 표준 run_id(series/{series_id}/epNN_{slug}[/{sub_track}])를 반환한다."""
+    plan = load_series(series_id, series_dir=series_dir)
+    return build_run_id(slug, series_id=plan.series_id, episode_no=plan.next_episode_no(), sub_track=sub_track)
+
+
 def record_episode_metrics(
     series_id: str,
     ep_no: int,
@@ -153,6 +165,11 @@ def _build_parser() -> argparse.ArgumentParser:
 
     p_ctx = sub.add_parser("context", help="다음 화 기획용 시리즈 컨텍스트 출력")
     p_ctx.add_argument("--series-id", required=True)
+
+    p_next = sub.add_parser("next-run-id", help="다음 화 표준 run_id 경로 출력")
+    p_next.add_argument("--series-id", required=True)
+    p_next.add_argument("--slug", required=True)
+    p_next.add_argument("--sub-track", default=None)
 
     p_create = sub.add_parser("create", help="새 시리즈 생성")
     p_create.add_argument("--series-id", required=True)
@@ -196,7 +213,12 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"- {p.series_id}: {p.title} ({p.purpose.value}/{p.default_format.value}, {len(p.episodes)}화 완료)")
             return 0
         if args.cmd == "context":
-            print(load_series(args.series_id).to_prompt_context())
+            plan = load_series(args.series_id)
+            print(plan.to_prompt_context())
+            print(f"- 다음 회차 권장 경로: runs/series/{plan.series_id}/ep{plan.next_episode_no():02d}_<slug>/")
+            return 0
+        if args.cmd == "next-run-id":
+            print(next_episode_run_id(args.series_id, args.slug, sub_track=args.sub_track))
             return 0
         if args.cmd == "create":
             anchors = [a.strip() for a in args.anchors.split(",") if a.strip()] if args.anchors else []

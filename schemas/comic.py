@@ -54,6 +54,14 @@ class ComicTrack(str, Enum):
     info_cardnews = "info_cardnews"
 
 
+class CardTheme(str, Enum):
+    """트랙 B(실전 정보형 카드뉴스) 시각 테마."""
+
+    dark_fintech = "dark_fintech"
+    magazine_note = "magazine_note"
+    chat_ui = "chat_ui"
+
+
 class CardLayout(str, Enum):
     """트랙 B(실전 정보형 카드뉴스) 본문 레이아웃 변주."""
 
@@ -61,6 +69,8 @@ class CardLayout(str, Enum):
     big_stat = "big_stat"
     compare = "compare"
     warning_ox = "warning_ox"
+    receipt = "receipt"
+    cheat_sheet = "cheat_sheet"
 
 
 class SubPanel(BaseModel):
@@ -77,9 +87,10 @@ class SubPanel(BaseModel):
 
 
 class InfoRow(BaseModel):
-    """트랙 B(실전 정보 카드뉴스) 비교표·체크리스트·단계별 카드 행."""
+    """트랙 B(실전 정보 카드뉴스) 비교표·체크리스트·대화형·영수증 행."""
 
     tag: str = ""
+    speaker: str = ""
     title: str = Field(..., min_length=1)
     before_text: str = ""
     after_text: str = ""
@@ -146,6 +157,7 @@ class ComicStoryboard(BaseModel):
     title: str = Field(..., min_length=1)
     aspect: ComicAspect = ComicAspect.portrait_4_5
     track: ComicTrack = ComicTrack.hybrid
+    card_theme: CardTheme = CardTheme.dark_fintech
     purpose: ContentPurpose | None = None
     series_id: str | None = None
     episode_no: int | None = None

@@ -65,6 +65,33 @@ def test_series_manager_lifecycle_and_context(tmp_path: Path) -> None:
     assert "https://example.com/checklist" in ctx
     assert "2.2% 함정 컷 저장률 최고" in ctx
 
+    from scripts.series_manager import next_episode_run_id
+
+    assert next_episode_run_id("tax_2027", "rent_tip", sub_track="card_magazine", series_dir=series_dir) == (
+        "series/tax_2027/ep02_rent_tip/card_magazine"
+    )
+
+
+def test_render_blog_preview_html_parses_table_tags_and_image_markers() -> None:
+    from scripts.blog_preview_pdf import render_blog_preview_html
+
+    md = (
+        "# 테스트 제목\n\n"
+        "본문 **강조** 문장\n\n"
+        "<!-- [이미지 1] 표지: runs/series/money_clinic_2027/ep01_yearend/card_magazine/02_final_panels/panel_01.png -->\n\n"
+        "| 항목 | 값 |\n| :--- | :--- |\n| A | 1 |\n\n"
+        "> 예고 문구\n\n"
+        "#태그1 #태그2\n"
+    )
+    html_doc = render_blog_preview_html(md, meta_badge="테스트")
+    assert "<h1>테스트 제목</h1>" in html_doc
+    assert "<strong>강조</strong>" in html_doc
+    assert '<table class="info-table">' in html_doc
+    assert "<blockquote>예고 문구</blockquote>" in html_doc
+    assert '<span class="tag">#태그1</span>' in html_doc
+    assert "file://" not in html_doc
+    assert ('src="data:image/png;base64,' in html_doc) or ("missing-image" in html_doc)
+
 
 def test_character_forge_and_comic_locked_anchor_reference(tmp_path: Path) -> None:
     anchors_dir = tmp_path / "locked_anchors"
