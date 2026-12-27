@@ -60,6 +60,7 @@ REQUIRED_SKILLS: tuple[str, ...] = (
     "anchor-forge",
     "step3-storyboard",
     "flow-browser",
+    "publish-browser",
 )
 
 # Shorts 규격 상수 (SSOT)

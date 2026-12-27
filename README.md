@@ -36,12 +36,13 @@
 ├── .agents/
 │   ├── rules/
 │   │   └── localrule.md          # PC 전용 자동 로드 규칙 (.gitignore 제외)
-│   └── skills/                   # 로컬 에이전트 스킬 5종
+│   └── skills/                   # 로컬 에이전트 스킬 6종
 │       ├── auto-shorts/          # YouTube Shorts 오케스트레이션
 │       ├── auto-comic/           # SNS 웹툰/카드뉴스 오케스트레이션
 │       ├── anchor-forge/         # 단일 이미지 정규화·잠금
 │       ├── step3-storyboard/     # 스토리보드 작성·검증 루프
-│       └── flow-browser/         # Google Flow / Flow Music 회수
+│       ├── flow-browser/         # Google Flow / Flow Music 회수
+│       └── publish-browser/      # /browser 선행 로그인 게이트 반자동 배포
 ├── doc/
 │   └── bootstrap_prompt.md       # 신규 PC 범용 원샷 세팅 프롬프트
 ├── schemas/                      # Pydantic 데이터 계약 (SSOT)
@@ -157,6 +158,19 @@ python -m scripts.step_comic --run-id <run_id> --panels panel_03 --force
 ```bash
 pytest -v
 ```
+
+---
+
+## 향후 로드맵 (남은 개선사항 — 멀티채널 자동 배포)
+
+현재 표준 계약(`06_publish/publish_pack.json`, `blog_post.md`) 및 `/browser` 선행 로그인 배포 스킬(`.agents/skills/publish-browser/SKILL.md`) 뼈대가 준비되어 있습니다.
+
+| 단계 | 대상 채널 | 연동 방식 | 난이도 / 비고 |
+| :--- | :--- | :--- | :--- |
+| **Phase 3-A** | **YouTube Studio · Instagram · Threads · 네이버 블로그 · 티스토리** | `/browser` 선행 로그인 게이트 (`publish-browser` 스킬) | 🟢 즉시 가능 · 비용 `$0` (크롬 로그인 완료 → `"진행해"` → 자동 입력·`임시저장/비공개` 기본) |
+| **Phase 3-B** | **YouTube Shorts · WordPress** (대량 스케일 시) | YouTube Data API v3 (`videos.insert`, 일 100건) · WordPress REST API | 🟢 공식 API 완전 자동 전환 |
+| **Phase 3-B** | **Instagram · Threads** (대량 스케일 시) | Meta Graph/Threads API + 임시 공개 HTTPS URL(예: Cloudflare R2 무료 티어) | 🟡 비즈니스 계정 + Meta 앱 검수 필요 |
+| **Phase 3-C** | **성과 루프 자동화** | 조회수·저장수 수집 → `series_manager record-metrics` | 🟢 고성과 훅·레이아웃 다음 화 기획에 자동 반영 |
 
 ---
 
