@@ -266,6 +266,13 @@ def _check_opendart_api(api_key: str) -> CheckResult:
         return CheckResult("opendart_api", False, f"OpenDART 연결 실패: {exc}")
 
 
+def _check_coupang_partners(access_key: str, secret_key: str) -> CheckResult:
+    """시간당 호출 한도 보호를 위해 실제 API 호출 없이 키 설정 여부만 확인한다."""
+    if _is_placeholder_key(access_key) or _is_placeholder_key(secret_key):
+        return CheckResult("coupang_partners", True, "선택 미설정 (승인 전 CSV 수동 모드: coupang_partners import-csv)")
+    return CheckResult("coupang_partners", True, "키 감지 (호출 생략: 시간당 한도 보호)")
+
+
 def run_all_checks(cfg: AppConfig | None = None) -> list[CheckResult]:
     results: list[CheckResult] = [
         _check_python(),
@@ -306,6 +313,7 @@ def run_all_checks(cfg: AppConfig | None = None) -> list[CheckResult]:
     results.append(_check_youtube_api(cfg.youtube_api_key))
     results.append(_check_gemini_model(cfg.gemini_api_key, cfg.gemini_analysis_model))
     results.append(_check_opendart_api(cfg.opendart_api_key))
+    results.append(_check_coupang_partners(cfg.coupang_access_key, cfg.coupang_secret_key))
     return results
 
 

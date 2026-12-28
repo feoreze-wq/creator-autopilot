@@ -18,6 +18,9 @@ SCHEMAS_DIR: Path = PROJECT_ROOT / "schemas"
 TESTS_DIR: Path = PROJECT_ROOT / "tests"
 DATA_DIR: Path = PROJECT_ROOT / "data"
 SERIES_DIR: Path = DATA_DIR / "series"
+COUPANG_CACHE_DIR: Path = DATA_DIR / "coupang_cache"
+COUPANG_LINKS_PATH: Path = DATA_DIR / "coupang_links.json"
+INPOCK_BOARD_PATH: Path = DATA_DIR / "inpock_board.json"
 RUNS_DIR: Path = PROJECT_ROOT / "runs"
 SINGLES_RUNS_DIR: Path = RUNS_DIR / "singles"
 SERIES_RUNS_DIR: Path = RUNS_DIR / "series"
@@ -122,6 +125,12 @@ FALLBACK_GEMINI_IMAGE_MODEL: str = "gemini-3.1-flash-image"
 DEFAULT_GEMINI_MUSIC_MODEL: str = "lyria-4"
 LYRIA_COST_PER_TRACK_USD: float = 0.10
 DEFAULT_OPENDART_BASE_URL: str = "https://opendart.fss.or.kr/api"
+
+# 쿠팡 파트너스 Open API (승인 후 키 발급 시 활성화). 경로는 키 발급 후 공식 문서와 대조해 확정한다.
+COUPANG_API_BASE: str = "https://api-gateway.coupang.com"
+COUPANG_API_PREFIX: str = "/v2/providers/affiliate_open_api/apis/openapi/v1"
+COUPANG_DISCLOSURE: str = "이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다."
+COUPANG_PRICE_DISCLAIMER: str = "가격·재고는 작성 시점 기준이며 변동될 수 있습니다. 최신 정보는 링크에서 확인하세요."
 DEFAULT_POLICY_RSS_URL: str = "https://news.google.com/rss/search"
 DEFAULT_OMNI_VIDEO_RESOLUTION: str = "720p"
 OMNI_RESOLUTION_COSTS_USD: dict[str, float] = {
@@ -404,6 +413,9 @@ class AppConfig(BaseModel):
     youtube_api_key: str = ""
     gemini_api_key: str = ""
     opendart_api_key: str = ""
+    coupang_access_key: str = ""
+    coupang_secret_key: str = ""
+    coupang_sub_id: str = ""
     chrome_download_dir: Path = Field(
         default_factory=lambda: Path(DEFAULT_CHROME_DOWNLOAD_DIR).expanduser()
     )
@@ -540,6 +552,9 @@ def load_config(env_file: Path | None = None) -> AppConfig:
         youtube_api_key=os.getenv("YOUTUBE_API_KEY", "").strip(),
         gemini_api_key=os.getenv("GEMINI_API_KEY", "").strip(),
         opendart_api_key=os.getenv("OPENDART_API_KEY", "").strip(),
+        coupang_access_key=os.getenv("COUPANG_ACCESS_KEY", "").strip(),
+        coupang_secret_key=os.getenv("COUPANG_SECRET_KEY", "").strip(),
+        coupang_sub_id=os.getenv("COUPANG_SUB_ID", "").strip(),
         chrome_download_dir=Path(download_raw).expanduser(),
         video_production_mode=_parse_production_mode(os.getenv("VIDEO_PRODUCTION_MODE")),
         shorts_min_duration_sec=_parse_int("SHORTS_MIN_DURATION_SEC", SHORTS_MIN_DURATION_SEC),

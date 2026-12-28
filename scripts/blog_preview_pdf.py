@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import base64
 import html
+import json
 import mimetypes
 import re
 import shutil
@@ -17,12 +18,14 @@ from scripts.config import PROJECT_ROOT, ensure_within_workspace, get_run_dir
 IMAGE_COMMENT_RE = re.compile(r"^<!--\s*(?:\[이미지\s*\d+\]\s*)?([^:]+):\s*(runs/[^\s>]+\.(?:png|jpe?g|webp))[^>]*-->$", re.IGNORECASE)
 BOLD_RE = re.compile(r"\*\*(.+?)\*\*")
 ITALIC_RE = re.compile(r"(?<!\*)\*(?!\*)(.+?)(?<!\*)\*(?!\*)")
+LINK_RE = re.compile(r"\[([^\]]+)\]\((https?://[^)\s]+)\)")
 INLINE_CODE_RE = re.compile(r"`([^`]+)`")
 ORDERED_RE = re.compile(r"^\d+\.\s+(.*)$")
 
 
 def _inline_format(text: str) -> str:
     escaped = html.escape(text)
+    escaped = LINK_RE.sub(r'<a href="\2" target="_blank" rel="noopener">\1</a>', escaped)
     escaped = BOLD_RE.sub(r"<strong>\1</strong>", escaped)
     escaped = ITALIC_RE.sub(r"<em>\1</em>", escaped)
     escaped = INLINE_CODE_RE.sub(r"<code>\1</code>", escaped)
@@ -53,6 +56,33 @@ def _resolve_image_uri(rel_path: str) -> tuple[str | None, str]:
     mime = mimetypes.guess_type(abs_path.name)[0] or "image/png"
     b64 = base64.b64encode(abs_path.read_bytes()).decode("ascii")
     return (f"data:{mime};base64,{b64}", rel_path)
+
+
+def _build_geo_json_ld(markdown_text: str) -> str:
+    """AI 검색(GEO)·티스토리/워드프레스용 Article + FAQPage JSON-LD 스크립트를 생성한다."""
+    title = ""
+    faqs: list[dict[str, object]] = []
+    lines = markdown_text.splitlines()
+    for idx, line in enumerate(lines):
+        stripped = line.strip()
+        if not title and stripped.startswith("# "):
+            title = stripped[2:].strip()
+        if re.match(r"^\*\*Q\d+\..*\*\*$", stripped):
+            question = stripped.strip("*").strip()
+            answer = lines[idx + 1].strip() if idx + 1 < len(lines) else ""
+            if answer:
+                faqs.append(
+                    {
+                        "@type": "Question",
+                        "name": question,
+                        "acceptedAnswer": {"@type": "Answer", "text": re.sub(r"\*\*", "", answer)},
+                    }
+                )
+    graph: list[dict[str, object]] = [{"@type": "Article", "headline": title or "블로그 포스트", "inLanguage": "ko-KR"}]
+    if faqs:
+        graph.append({"@type": "FAQPage", "mainEntity": faqs})
+    payload = json.dumps({"@context": "https://schema.org", "@graph": graph}, ensure_ascii=False)
+    return f'<script type="application/ld+json">{payload}</script>'
 
 
 def render_blog_preview_html(markdown_text: str, *, meta_badge: str = "블로그 발행 미리보기") -> str:
@@ -173,11 +203,13 @@ def render_blog_preview_html(markdown_text: str, *, meta_badge: str = "블로그
         out.append(f'<p>{"<br />".join(para_lines)}</p>')
 
     body_html = "\n".join(out)
+    json_ld_tag = _build_geo_json_ld(markdown_text)
     return f"""<!DOCTYPE html>
 <html lang="ko">
 <head>
 <meta charset="utf-8" />
 <title>블로그 미리보기</title>
+{json_ld_tag}
 <style>
   @page {{
     size: A4;

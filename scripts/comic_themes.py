@@ -384,19 +384,23 @@ def render_magazine_note_panel(
             lb = _text_size(draw, ln, font_title)
             cy += (lb[3] - lb[1]) + 14
 
-        # 표지 미니 목차 미리보기 칩
-        chip_y = nbox[3] + 54
-        chips = [("01", "2026 변경점"), ("02", "누락 영수증"), ("03", "가산세 방어"), ("04", "5년 경정청구")]
-        chip_w = (w - pad * 2 - 36) // 2
-        for i, (num, label) in enumerate(chips):
-            r, c = divmod(i, 2)
-            cx0 = pad + c * (chip_w + 36)
-            cy0 = chip_y + r * 86
-            draw.rounded_rectangle([cx0, cy0, cx0 + chip_w, cy0 + 66], radius=14, fill=PAPER_WHITE, outline=(196, 192, 180, 255), width=2)
-            draw.rounded_rectangle([cx0 + 12, cy0 + 12, cx0 + 64, cy0 + 54], radius=10, fill=YELLOW_SOFT, outline=INK, width=2)
-            nb = _text_size(draw, num, font_mast)
-            draw.text((cx0 + 38 - (nb[2] - nb[0]) // 2 - nb[0], cy0 + 33 - (nb[3] - nb[1]) // 2 - nb[1]), num, font=font_mast, fill=INK)
-            draw.text((cx0 + 82, cy0 + 18), label, font=font_det, fill=INK)
+        # 표지 미니 목차 미리보기 칩 (info_rows가 있을 때만 동적 렌더링 — 하드코딩 방지)
+        if panel.info_rows:
+            chip_y = nbox[3] + 54
+            chips = [
+                ((row.tag.strip() or f"{i + 1:02d}"), row.title.strip())
+                for i, row in enumerate(panel.info_rows[:4])
+            ]
+            chip_w = (w - pad * 2 - 36) // 2
+            for i, (num, label) in enumerate(chips):
+                r, c = divmod(i, 2)
+                cx0 = pad + c * (chip_w + 36)
+                cy0 = chip_y + r * 86
+                draw.rounded_rectangle([cx0, cy0, cx0 + chip_w, cy0 + 66], radius=14, fill=PAPER_WHITE, outline=(196, 192, 180, 255), width=2)
+                draw.rounded_rectangle([cx0 + 12, cy0 + 12, cx0 + 64, cy0 + 54], radius=10, fill=YELLOW_SOFT, outline=INK, width=2)
+                nb = _text_size(draw, num, font_mast)
+                draw.text((cx0 + 38 - (nb[2] - nb[0]) // 2 - nb[0], cy0 + 33 - (nb[3] - nb[1]) // 2 - nb[1]), num, font=font_mast, fill=INK)
+                draw.text((cx0 + 82, cy0 + 18), label, font=font_det, fill=INK)
     else:
         # 본문 섹션 헤더
         y_cur = 118

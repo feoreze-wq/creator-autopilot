@@ -17,6 +17,7 @@ class PublishChannel(str, Enum):
     instagram = "instagram"
     threads = "threads"
     blog = "blog"
+    inpock = "inpock"
 
 
 class ChannelPost(BaseModel):

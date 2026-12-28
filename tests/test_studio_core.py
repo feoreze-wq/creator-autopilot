@@ -91,6 +91,7 @@ def test_render_blog_preview_html_parses_table_tags_and_image_markers() -> None:
     assert '<span class="tag">#태그1</span>' in html_doc
     assert "file://" not in html_doc
     assert ('src="data:image/png;base64,' in html_doc) or ("missing-image" in html_doc)
+    assert '<script type="application/ld+json">' in html_doc and '"@type": "Article"' in html_doc
 
 
 def test_character_forge_and_comic_locked_anchor_reference(tmp_path: Path) -> None:
