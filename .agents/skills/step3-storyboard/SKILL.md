@@ -6,6 +6,7 @@ description: 02_analyze/synthesis.json과 channel_bible.md, 잠긴 앵커 제약
 # step3-storyboard
 
 ## 입력
+- `doc/storycraft_guide.md` (**필독 SSOT**: Part 1 공통 3대 나침반 + Part 2 Track A 쇼츠 단편·초고속 호기심 완결형 + Part 5 `5줄 블루프린트` & `자가 탈락 필터 5문항`)
 - `data/hook_library.json` (인기 채널 검증 훅·오프닝 자막 패턴 라이브러리, 존재 시)
 - `runs/{run_id}/01_collect/fact_pack.json` (정밀 데이터 모드·존재 시)
 - `runs/{run_id}/02_analyze/synthesis.json`
