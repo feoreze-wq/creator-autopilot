@@ -13,11 +13,13 @@ from PIL import Image
 
 from schemas.run_state import load_run_state, save_run_state
 from scripts.config import (
+    AUDIO_SUFFIXES,
     BGM_DIR,
     BGM_DUCKING_DB,
     DEFAULT_CUT_TRANSITION,
     DEFAULT_TRANSITION_DURATION_SEC,
     FONTS_DIR,
+    IMAGE_SUFFIXES,
     NARRATION_TARGET_LUFS,
     SFX_DIR,
     SHORTS_FPS,
@@ -29,8 +31,6 @@ from scripts.config import (
 )
 from scripts.step4_audio import AUDIO_REL_DIR, NARRATION_FULL_FILENAME, SUBTITLE_REL_PATH, TIMELINE_FILENAME
 
-IMAGE_SUFFIXES: tuple[str, ...] = (".png", ".jpg", ".jpeg", ".webp")
-AUDIO_SUFFIXES: tuple[str, ...] = (".wav", ".mp3", ".m4a", ".ogg", ".flac", ".aac")
 OUTPUT_REL_DIR: Path = Path("05_output")
 
 

@@ -19,13 +19,15 @@ from schemas.storyboard import Storyboard
 from scripts.config import (
     FULL_OMNI_MAX_CLIPS_PER_RUN,
     FULL_OMNI_MAX_RUN_BUDGET_USD,
+    IMAGE_SUFFIXES,
     OMNI_MAX_INTERACTION_CHAIN_LEN,
+    OMNI_MIN_CLIP_SEC,
     get_run_dir,
     load_config,
 )
+from scripts.usage_tracker import format_usage_line, record_api_usage
 
 OMNI_INBOX_REL_PATH: Path = Path("04_assets") / "omni_inbox"
-IMAGE_SUFFIXES: tuple[str, ...] = (".jpg", ".jpeg", ".png", ".webp")
 
 
 class OmniError(RuntimeError):
@@ -329,7 +331,7 @@ def generate_omni_clips(
                 "type": "video",
                 "aspect_ratio": "9:16",
                 "resolution": cfg.omni_video_resolution,
-                "duration": f"{max(3, int(round(cut.duration_sec)))}s",
+                "duration": f"{max(OMNI_MIN_CLIP_SEC, int(round(cut.duration_sec)))}s",
             },
         }
         if prev_interaction_id:
@@ -368,6 +370,16 @@ def generate_omni_clips(
             prev_cumulative_sec = _probe_video_duration_sec(out_path)
         prev_interaction_id = getattr(interaction, "id", None) or prev_interaction_id
         chain_len += 1
+        if client is None:
+            clip_sec = max(OMNI_MIN_CLIP_SEC, int(round(cut.duration_sec)))
+            record_api_usage(
+                "omni",
+                model=resolved_model,
+                cost_usd=estimate_omni_cost_usd([float(clip_sec)], cfg.omni_cost_per_clip_usd),
+                run_id=run_id,
+                units=float(clip_sec),
+                detail=cut.cut_id,
+            )
         print(
             f"[OK] {cut.cut_id} Omni 생성 완료 (chaining={has_prev_frame}, prev_id={used_prev_id}): {out_path}"
         )
@@ -381,7 +393,7 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--run-id", required=True)
     parser.add_argument("--cuts", help="쉼표로 구분된 cut_id 목록 (예: cut_01,cut_02)")
     parser.add_argument("--force", action="store_true")
-    parser.add_argument("--full-omni", action="store_true", help="전 컷 Omni 실행 상한(최대 10컷·$3.50) 허용")
+    parser.add_argument("--full-omni", action="store_true", help="전 컷 Omni 실행 상한(최대 10컷·$5.50) 허용")
     parser.add_argument("--model", help="Omni 모델명 오버라이드")
     return parser
 
@@ -398,6 +410,7 @@ def main(argv: list[str] | None = None) -> int:
             allow_full_omni=args.full_omni,
         )
         print(f"[OK] 총 {len(paths)}컷 Omni 클립 생성 완료")
+        print(format_usage_line(run_id=args.run_id))
         return 0
     except (OmniError, ValueError, OSError) as exc:
         print(f"[ERROR] {exc}", file=sys.stderr)

@@ -22,6 +22,7 @@ from googleapiclient.errors import HttpError
 from PIL import ImageFont
 
 from scripts.config import (
+    AUDIO_SUFFIXES,
     BGM_DIR,
     DEFAULT_OPENDART_BASE_URL,
     FONTS_DIR,
@@ -38,7 +39,6 @@ from scripts.config import (
 from scripts.flow_download_sync import is_macos
 
 FONT_SUFFIXES: tuple[str, ...] = (".ttf", ".otf", ".ttc")
-AUDIO_SUFFIXES: tuple[str, ...] = (".mp3", ".wav", ".m4a", ".ogg", ".flac")
 PLACEHOLDER_KEY_MARKERS: tuple[str, ...] = ("your_", "placeholder", "replace_me")
 PLACEHOLDER_PATH_MARKERS: tuple[str, ...] = ("/path/to/", "your_", "<", ">")
 DEFAULT_FONT_SOURCES: tuple[tuple[str, str], ...] = (

@@ -145,7 +145,16 @@ DEFAULT_MAX_RUN_BUDGET_USD: float = 1.50
 DEFAULT_MAX_VIDEO_CLIPS_PER_RUN: int = 3
 FULL_OMNI_MAX_CLIPS_PER_RUN: int = 10
 FULL_OMNI_MAX_RUN_BUDGET_USD: float = 5.50
+OMNI_MIN_CLIP_SEC: int = 3
 OMNI_MAX_INTERACTION_CHAIN_LEN: int = 3
+IMAGE_SUFFIXES: tuple[str, ...] = (".png", ".jpg", ".jpeg", ".webp")
+AUDIO_SUFFIXES: tuple[str, ...] = (".wav", ".mp3", ".m4a", ".ogg", ".flac", ".aac")
+FACT_PACK_REL_PATH: Path = Path("01_collect") / "fact_pack.json"
+API_USAGE_LEDGER_PATH: Path = DATA_DIR / "api_usage_ledger.json"
+IMAGE_COST_BY_MODEL_USD: dict[str, float] = {
+    "gemini-nano-banana-3": 0.04,
+    "gemini-3.1-flash-image": 0.08,
+}
 DEFAULT_CHROME_DOWNLOAD_DIR: str = "~/Downloads"
 DEFAULT_AUDIO_STRATEGY: str = "local_tts"
 DEFAULT_EDGE_TTS_VOICE: str = "ko-KR-SunHiNeural"
@@ -416,6 +425,7 @@ class AppConfig(BaseModel):
     coupang_access_key: str = ""
     coupang_secret_key: str = ""
     coupang_sub_id: str = ""
+    inpock_public_url: str = ""
     chrome_download_dir: Path = Field(
         default_factory=lambda: Path(DEFAULT_CHROME_DOWNLOAD_DIR).expanduser()
     )
@@ -555,6 +565,7 @@ def load_config(env_file: Path | None = None) -> AppConfig:
         coupang_access_key=os.getenv("COUPANG_ACCESS_KEY", "").strip(),
         coupang_secret_key=os.getenv("COUPANG_SECRET_KEY", "").strip(),
         coupang_sub_id=os.getenv("COUPANG_SUB_ID", "").strip(),
+        inpock_public_url=os.getenv("INPOCK_PUBLIC_URL", "").strip(),
         chrome_download_dir=Path(download_raw).expanduser(),
         video_production_mode=_parse_production_mode(os.getenv("VIDEO_PRODUCTION_MODE")),
         shorts_min_duration_sec=_parse_int("SHORTS_MIN_DURATION_SEC", SHORTS_MIN_DURATION_SEC),

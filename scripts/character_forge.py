@@ -9,11 +9,10 @@ from pathlib import Path
 from typing import Any
 
 from schemas.anchor import AnchorPack, AssetType, CharacterCard
-from scripts.config import LOCKED_ANCHORS_DIR, VisualStyle, load_config, resolve_visual_style_bible
+from scripts.config import IMAGE_SUFFIXES, LOCKED_ANCHORS_DIR, VisualStyle, load_config, resolve_visual_style_bible
 from scripts.step4_image import ImageGenError, generate_cut_image
 
 CHARACTER_CARD_FILENAME = "character_card.json"
-IMAGE_SUFFIXES: tuple[str, ...] = (".jpg", ".jpeg", ".png", ".webp")
 
 
 class CharacterForgeError(RuntimeError):

@@ -304,3 +304,22 @@ def test_series_webnovel_rotating_protagonist_and_continuity(tmp_path: Path) -> 
     assert "황금 방울의 정체" in ctx
     assert "잔소리 레벨 상승" in ctx
 
+
+def test_usage_tracker_records_and_summarizes_budget(tmp_path: Path) -> None:
+    from scripts.usage_tracker import format_usage_line, record_api_usage, summarize_usage
+
+    ledger = tmp_path / "api_usage_ledger.json"
+    record_api_usage("image", model="gemini-nano-banana-3", cost_usd=0.04, run_id="r1", detail="cut_01.jpg", ledger_path=ledger)
+    record_api_usage("omni", model="gemini-omni-1.2-flash", cost_usd=0.56, run_id="r1", units=8.0, detail="cut_01", ledger_path=ledger)
+    record_api_usage("image", model="gemini-nano-banana-3", cost_usd=0.04, run_id="r2", detail="panel_01.jpg", ledger_path=ledger)
+
+    s = summarize_usage(run_id="r1", monthly_cap_usd=9.0, ledger_path=ledger)
+    assert s["run_spent_usd"] == 0.6
+    assert s["run_calls"] == 2
+    assert s["month_spent_usd"] == 0.64
+    assert s["month_remaining_usd"] == 8.36
+    assert s["by_kind_usd"] == {"image": 0.08, "omni": 0.56}
+    line = format_usage_line(run_id="r1", ledger_path=ledger)
+    assert "[COST]" in line and "$0.60" in line and "$0.64" in line
+
+

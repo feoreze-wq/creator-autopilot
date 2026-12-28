@@ -16,7 +16,7 @@ from google.genai.errors import APIError
 from schemas.fact_pack import FactPack
 from schemas.run_config import RunConfig
 from schemas.run_state import load_run_state, save_run_state
-from scripts.config import get_run_dir, infer_content_style, load_config
+from scripts.config import FACT_PACK_REL_PATH, get_run_dir, infer_content_style, load_config
 from scripts.hook_miner import (
     HOOK_LIBRARY_PATH,
     format_hooks_for_prompt,
@@ -27,7 +27,6 @@ from scripts.hook_miner import (
 from scripts.step1_collect import CollectError, collect_youtube_videos
 
 VIDEOS_REL_PATH: Path = Path("01_collect") / "videos.json"
-FACT_PACK_REL_PATH: Path = Path("01_collect") / "fact_pack.json"
 RUN_CONFIG_REL_PATH: Path = Path("00_run_config.json")
 SYNTHESIS_REL_PATH: Path = Path("02_analyze") / "synthesis.json"
 CODE_FENCE_PATTERN = re.compile(r"^```(?:json)?\s*|\s*```$", re.IGNORECASE | re.MULTILINE)

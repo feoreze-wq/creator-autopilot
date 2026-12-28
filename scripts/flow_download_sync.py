@@ -16,6 +16,7 @@ from pathlib import Path
 
 from schemas.run_state import load_run_state, save_run_state, set_flow_login_confirmed
 from scripts.config import (
+    AUDIO_SUFFIXES,
     BGM_DIR,
     DEFAULT_DOWNLOAD_TIMEOUT_SEC,
     MAX_FLOW_CLIP_SEC,
@@ -30,7 +31,6 @@ from scripts.config import (
 
 SNAPSHOT_REL_PATH: Path = Path("04_assets") / ".dl_snapshot.json"
 FLOW_INBOX_REL_PATH: Path = Path("04_assets") / "flow_inbox"
-AUDIO_SUFFIXES: tuple[str, ...] = (".wav", ".mp3", ".m4a", ".ogg", ".flac", ".aac")
 
 
 class FlowSyncError(RuntimeError):

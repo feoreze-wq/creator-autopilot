@@ -15,11 +15,11 @@ from schemas.fact_pack import FactItem, FactPack, FactSource
 from scripts.config import (
     DEFAULT_OPENDART_BASE_URL,
     DEFAULT_POLICY_RSS_URL,
+    FACT_PACK_REL_PATH,
     get_run_dir,
     load_config,
 )
 
-FACT_PACK_REL_PATH: Path = Path("01_collect") / "fact_pack.json"
 HTML_TAG_PATTERN = re.compile(r"<[^>]+>")
 KEY_FINANCIAL_ACCOUNTS: tuple[str, ...] = (
     "매출액",

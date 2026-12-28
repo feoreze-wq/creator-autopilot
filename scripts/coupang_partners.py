@@ -349,7 +349,7 @@ def sync_inpock_board(
             "channel_name": "추천템, 잇템줍줍",
             "bio": "기준대로 고른 실전 꿀템 비교",
             "disclosure": COUPANG_DISCLOSURE,
-            "public_url": "https://link.inpock.co.kr/itjoop",
+            "public_url": load_config().inpock_public_url,
             "items": [],
         }
 

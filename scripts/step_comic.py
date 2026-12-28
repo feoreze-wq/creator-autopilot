@@ -15,7 +15,14 @@ from PIL import Image, ImageDraw, ImageFont, ImageOps
 from schemas.comic import BubblePosition, BubbleStyle, CardLayout, CardTheme, ComicPanel, ComicStoryboard, ComicTrack
 from schemas.storyboard import AudioStrategy, Cut, Storyboard
 from scripts.character_forge import resolve_anchor_image
-from scripts.comic_themes import render_chat_ui_panel, render_magazine_note_panel
+from scripts.comic_themes import (
+    _hex_to_rgb,
+    _load_font,
+    _wrap_text,
+    render_chat_ui_panel,
+    render_magazine_note_panel,
+)
+from scripts.usage_tracker import format_usage_line
 from scripts.config import (
     CUT_MAX_SCHEMA_SEC,
     CUT_MIN_SCHEMA_SEC,
@@ -40,43 +47,6 @@ INK_BLACK = (18, 20, 28, 255)
 
 class ComicError(RuntimeError):
     """SNS 만화 생성/합성 실패."""
-
-
-def _hex_to_rgb(hex_color: str) -> tuple[int, int, int]:
-    digits = hex_color.strip().lstrip("#")
-    return (int(digits[0:2], 16), int(digits[2:4], 16), int(digits[4:6], 16))
-
-
-def _load_font(fonts_dir: Path, preferred: tuple[str, ...], size: int) -> ImageFont.FreeTypeFont:
-    for name in preferred:
-        candidate = fonts_dir / name
-        if candidate.is_file():
-            return ImageFont.truetype(str(candidate), size)
-    for candidate in sorted(fonts_dir.iterdir()):
-        if candidate.is_file() and candidate.suffix.lower() in {".otf", ".ttf", ".ttc"}:
-            return ImageFont.truetype(str(candidate), size)
-    raise ComicError(f"한글 폰트를 찾을 수 없습니다: {fonts_dir}")
-
-
-def _wrap_text(draw: ImageDraw.ImageDraw, text: str, font: ImageFont.FreeTypeFont, max_width: int) -> list[str]:
-    lines: list[str] = []
-    for raw_line in text.splitlines():
-        raw_line = raw_line.strip()
-        if not raw_line:
-            continue
-        words = raw_line.split(" ")
-        cur = ""
-        for word in words:
-            trial = word if not cur else f"{cur} {word}"
-            bbox = draw.textbbox((0, 0), trial, font=font)
-            if bbox[2] - bbox[0] <= max_width or not cur:
-                cur = trial
-            else:
-                lines.append(cur)
-                cur = word
-        if cur:
-            lines.append(cur)
-    return lines
 
 
 def _draw_cover_gradient(canvas: Image.Image, box: tuple[int, int, int, int]) -> None:
@@ -1099,6 +1069,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"[ALL PASS] 인스타툰 {len(result['final_panels'])}컷 생성 완료")
         print(f"[OK] 콘택트 시트: {result['contact_sheet']}")
         print(f"[OK] 세로 스크롤본: {result['webtoon_scroll']}")
+        print(format_usage_line(run_id=args.run_id))
         return 0
     except (ComicError, ValueError, OSError) as exc:
         print(f"[ERROR] {exc}", file=sys.stderr)
