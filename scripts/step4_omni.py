@@ -286,21 +286,25 @@ def generate_omni_clips(
             prev_interaction_id = None
             prev_cumulative_sec = 0.0
             chain_len = 0
-        ref_image_path: Path | None = None
+        ref_image_path: Path | None = _find_keyframe_image(images_dir, cut.cut_id)
         prev_cut_id = prev_cut_id_map.get(cut.cut_id)
         has_prev_frame = False
-        if prev_cut_id:
-            prev_video = omni_dir / f"{prev_cut_id}.mp4"
-            if prev_video.is_file():
-                ref_image_path = extract_last_frame(
-                    prev_video,
-                    omni_dir / f".{prev_cut_id}_last.jpg",
-                )
-                has_prev_frame = True
-        if ref_image_path is None:
-            ref_image_path = _find_keyframe_image(images_dir, cut.cut_id)
-        if ref_image_path is None and locked_anchor_ref is not None:
-            ref_image_path = locked_anchor_ref
+        if ref_image_path is not None:
+            # 컷별 승인 키프레임이 존재하면 이전 장면 연장 대신 해당 키프레임에서 직접 애니메이트한다
+            prev_interaction_id = None
+            prev_cumulative_sec = 0.0
+            chain_len = 0
+        else:
+            if prev_cut_id:
+                prev_video = omni_dir / f"{prev_cut_id}.mp4"
+                if prev_video.is_file():
+                    ref_image_path = extract_last_frame(
+                        prev_video,
+                        omni_dir / f".{prev_cut_id}_last.jpg",
+                    )
+                    has_prev_frame = True
+            if ref_image_path is None and locked_anchor_ref is not None:
+                ref_image_path = locked_anchor_ref
 
         full_prompt = compose_continuous_prompt(
             cut.visual_prompt,
@@ -325,7 +329,7 @@ def generate_omni_clips(
                 "type": "video",
                 "aspect_ratio": "9:16",
                 "resolution": cfg.omni_video_resolution,
-                "duration": f"{max(2, int(round(cut.duration_sec)))}s",
+                "duration": f"{max(3, int(round(cut.duration_sec)))}s",
             },
         }
         if prev_interaction_id:
