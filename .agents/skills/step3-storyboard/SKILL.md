@@ -14,7 +14,7 @@ description: 02_analyze/synthesis.json과 channel_bible.md, 잠긴 앵커 제약
 - 잠긴 `AnchorPack` 제약(`anchor_ids`, `product`의 `forbidden_angles`)
 
 ## 작성 규칙 (`schemas/storyboard.py`)
-- 총 길이: `30~60초` (컷당 유효 `3.5~5.5초`, 스키마 허용 `2.0~8.0초`)
+- 총 길이: `30~90초` (일반 정보형 권장 `30~60초`, 코믹·서사형 연속 Omni 권장 `50~80초`; 컷당 스키마 허용 `2.0~8.0초`)
 - `0~3초` 내 강력한 훅(`hook_text`) 필수
 - 한국어 자막(`subtitle_lines`): 한 줄 최대 `12자`, 컷당 최대 `2줄`
 - 영상 생성 프롬프트(`visual_prompt`) 내 한글 렌더링 금지 명시
@@ -28,6 +28,10 @@ description: 02_analyze/synthesis.json과 channel_bible.md, 잠긴 앵커 제약
 - 감으로 훅을 작성하지 말고 `data/hook_library.json`의 고조회수 훅 유형(숫자·손실회피·질문·랭킹·오프닝 호흡)을 참고해 `hook_text`와 초반 2컷 자막을 설계한다
 - 정밀 팩트(`fact_pack.json`)가 있으면 수치·날짜·출처를 원문 그대로 자막·나레이션·비주얼 프롬프트에 반영하고 임의 수치 추측(환각) 금지
 - 수정 요청 시 기존 `locked: true` 컷은 내용·캐시 유지
+- **Continuous Omni 1-Take 규칙 (`omni_api` 코믹·서사형 쇼츠, 50~80초 권장)**:
+  - **단일 공간 · 8초 단위 연속 비트(7~10컷 = 56~80초)**로 설계하고, `audio_strategy: "native_clip_audio"` + `cut_transition: "none"`을 기본으로 사용한다.
+  - 컷별 `04_assets/images/cut_XX.jpg`를 미리 만들지 않고 **`previous_interaction_id` + 마지막 프레임 체이닝**을 유지해 배경·조연 튐, 3초 대사 잘림, 정지 프레임(`tpad`)을 원천 차단한다.
+  - 서사 구조는 **4단 에스컬레이션**(`① 결심/빌드업 → ② 1차 반전/유혹 → ③ 2차 폭주/시간 경과 → ④ 1.5초 침묵 + 예상 밖 대반전 롱샷 엔딩`) + `context_badge` 상황 캡슐로 설계한다.
 
 ## 검증 루프
 - `03_storyboard.json` 작성 후 `step3_validate`를 실행한다.
