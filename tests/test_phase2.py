@@ -450,6 +450,69 @@ def test_omni_native_audio_skips_tts_and_xfade_render(tmp_path: Path) -> None:
     assert result["qa_report"]["has_audio"] is True
 
 
+def test_native_clip_audio_auto_tail_trim_and_cutoff_warning(tmp_path: Path) -> None:
+    import subprocess
+    from scripts.step4_audio import compute_native_trimmed_duration, generate_tts_for_storyboard
+
+    # 1) 순수 함수 경계값 검증
+    assert compute_native_trimmed_duration(8.0, 4.6) == (5.2, False)
+    assert compute_native_trimmed_duration(8.0, 1.0) == (2.5, False)
+    assert compute_native_trimmed_duration(8.0, 7.9) == (8.0, True)
+    assert compute_native_trimmed_duration(8.0, None) == (8.0, False)
+
+    # 2) generate_tts_for_storyboard 연동 검증 (8s 클립 4개)
+    runs_dir = tmp_path / "runs"
+    run_dir = runs_dir / "run_trim"
+    inbox_dir = run_dir / "04_assets" / "omni_inbox"
+    inbox_dir.mkdir(parents=True, exist_ok=True)
+    for idx in range(1, 5):
+        clip = inbox_dir / f"cut_{idx:02d}.mp4"
+        subprocess.run(
+            [
+                "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+                "-f", "lavfi", "-i", "color=c=0x161925:s=360x640:r=30:d=8.0",
+                "-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo",
+                "-t", "8.0", "-c:v", "libx264", "-preset", "ultrafast",
+                "-c:a", "aac", "-shortest", str(clip),
+            ],
+            check=True,
+        )
+    board = {
+        "run_id": "run_trim",
+        "title": "자동 꼬리컷 테스트",
+        "hook_text": "테스트",
+        "audio_strategy": "native_clip_audio",
+        "cuts": [
+            {
+                "cut_id": f"cut_{i:02d}",
+                "duration_sec": 8.0,
+                "narration": f"대사 {i}",
+                "subtitle_lines": [f"자막 {i}"],
+                "visual_prompt": "clean single shot",
+            }
+            for i in range(1, 5)
+        ],
+    }
+    (run_dir / "03_storyboard.json").write_text(json.dumps(board, ensure_ascii=False), encoding="utf-8")
+
+    fake_ends = {"cut_01.mp4": 4.6, "cut_02.mp4": 1.0, "cut_03.mp4": 7.9, "cut_04.mp4": None}
+    timeline = generate_tts_for_storyboard(
+        "run_trim",
+        runs_dir=runs_dir,
+        speech_end_fn=lambda path, _raw: fake_ends[path.name],
+    )
+    by_id = {c["cut_id"]: c for c in timeline["cuts"]}
+    assert by_id["cut_01"]["duration_sec"] == 5.2
+    assert by_id["cut_01"]["speech_cutoff_risk"] is False
+    assert by_id["cut_02"]["duration_sec"] == 2.5
+    assert by_id["cut_02"]["speech_cutoff_risk"] is False
+    assert by_id["cut_03"]["duration_sec"] == 8.0
+    assert by_id["cut_03"]["speech_cutoff_risk"] is True
+    assert by_id["cut_04"]["duration_sec"] == 8.0
+    assert by_id["cut_04"]["speech_cutoff_risk"] is False
+    assert timeline["total_duration_sec"] == 23.7
+
+
 def test_step4_omni_budget_guard_and_last_frame_chaining(tmp_path: Path) -> None:
     from unittest.mock import MagicMock, patch
 

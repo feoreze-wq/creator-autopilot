@@ -18,6 +18,7 @@ from scripts.config import (
     BGM_DUCKING_DB,
     DEFAULT_CUT_TRANSITION,
     DEFAULT_TRANSITION_DURATION_SEC,
+    NATIVE_AUDIO_EDGE_FADE_SEC,
     FONTS_DIR,
     IMAGE_SUFFIXES,
     NARRATION_TARGET_LUFS,
@@ -480,6 +481,53 @@ def _stitch_videos_with_transition(
 ) -> None:
     """컷들을 concat 또는 xfade(+acrossfade) 부드러운 전환으로 연결한다."""
     if transition == "none" or len(norm_paths) <= 1 or transition_sec <= 0:
+        if keep_audio and len(norm_paths) > 1:
+            inputs_hc: list[str] = []
+            for path in norm_paths:
+                inputs_hc.extend(["-i", str(path)])
+            hc_filters: list[str] = []
+            v_labels: list[str] = []
+            a_labels: list[str] = []
+            n_cuts = len(norm_paths)
+            for idx, dur in enumerate(cut_durations):
+                v_labels.append(f"[{idx}:v]")
+                fade = min(NATIVE_AUDIO_EDGE_FADE_SEC, max(0.01, dur / 4.0))
+                af_parts: list[str] = []
+                if idx > 0:
+                    af_parts.append(f"afade=t=in:st=0:d={fade:.3f}")
+                if idx < n_cuts - 1:
+                    af_parts.append(f"afade=t=out:st={max(0.0, dur - fade):.3f}:d={fade:.3f}")
+                af_chain = ",".join(af_parts) if af_parts else "anull"
+                hc_filters.append(f"[{idx}:a]{af_chain}[a{idx}]")
+                a_labels.append(f"[a{idx}]")
+            hc_filters.append(f"{''.join(v_labels)}concat=n={n_cuts}:v=1:a=0[vout]")
+            hc_filters.append(f"{''.join(a_labels)}concat=n={n_cuts}:v=0:a=1[aout]")
+            _run_ffmpeg(
+                [
+                    *inputs_hc,
+                    "-filter_complex",
+                    ";".join(hc_filters),
+                    "-map",
+                    "[vout]",
+                    "-map",
+                    "[aout]",
+                    "-c:v",
+                    "libx264",
+                    "-preset",
+                    "veryfast",
+                    "-crf",
+                    "21",
+                    "-c:a",
+                    "aac",
+                    "-ar",
+                    "44100",
+                    "-ac",
+                    "2",
+                    str(out_path),
+                ],
+                "네이티브 오디오 경계 페이드 결합 실패",
+            )
+            return
         concat_file = out_path.parent / "concat_video.txt"
         concat_file.write_text("\n".join(f"file '{p.name}'" for p in norm_paths) + "\n", encoding="utf-8")
         _run_ffmpeg(

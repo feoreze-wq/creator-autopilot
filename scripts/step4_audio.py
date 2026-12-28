@@ -23,6 +23,8 @@ from scripts.config import (
     DEFAULT_SUBTITLE_OUTLINE_COLOR,
     DEFAULT_SUBTITLE_POSITION,
     DEFAULT_SUBTITLE_PRIMARY_COLOR,
+    NATIVE_MIN_TRIMMED_CUT_SEC,
+    NATIVE_SPEECH_TAIL_SEC,
     SAFE_ZONE_BOTTOM_PX,
     SAFE_ZONE_RIGHT_PX,
     SAFE_ZONE_TOP_BANNER_PX,
@@ -48,6 +50,81 @@ SUBTITLE_REL_PATH: Path = Path("04_assets") / "subtitles.ass"
 TIMELINE_FILENAME: str = "timeline.json"
 NARRATION_FULL_FILENAME: str = "narration_full.wav"
 CUT_TAIL_PADDING_SEC: float = 0.15
+
+
+def compute_native_trimmed_duration(
+    raw_sec: float,
+    speech_end_sec: float | None,
+    *,
+    tail_sec: float = NATIVE_SPEECH_TAIL_SEC,
+    min_sec: float = NATIVE_MIN_TRIMMED_CUT_SEC,
+) -> tuple[float, bool]:
+    """네이티브 발화 종료 시점 기준으로 꼬리 여백(+tail_sec)만 남긴 트림 길이와 말 끊김 위험 여부를 반환한다."""
+    if speech_end_sec is None or speech_end_sec <= 0.0:
+        return (round(raw_sec, 3), False)
+    cutoff_risk = speech_end_sec >= raw_sec - 0.15
+    if cutoff_risk:
+        return (round(raw_sec, 3), True)
+    target = min(raw_sec, max(min_sec, speech_end_sec + tail_sec))
+    if target >= raw_sec - 0.25:
+        return (round(raw_sec, 3), False)
+    return (round(target, 3), False)
+
+
+def _decode_audio_16k_mono(clip_path: Path) -> Any:
+    """FFmpeg로 오디오를 16kHz mono float32 numpy 배열로 디코딩한다 (PyAV 버전 충돌 회피)."""
+    import numpy as np
+
+    result = subprocess.run(
+        [
+            "ffmpeg",
+            "-v",
+            "error",
+            "-i",
+            str(clip_path),
+            "-vn",
+            "-ac",
+            "1",
+            "-ar",
+            "16000",
+            "-f",
+            "f32le",
+            "pipe:1",
+        ],
+        capture_output=True,
+        check=False,
+        timeout=30,
+    )
+    if result.returncode != 0 or not result.stdout:
+        raise RuntimeError(result.stderr.decode("utf-8", errors="ignore").strip() or "empty audio stream")
+    return np.frombuffer(result.stdout, dtype=np.float32)
+
+
+def _detect_native_speech_end_sec(
+    clip_path: Path,
+    raw_sec: float,
+    whisper_cache: dict[str, Any],
+) -> float | None:
+    """faster-whisper(VAD)로 네이티브 클립 내 마지막 발화 종료 시각(초)을 감지한다."""
+    try:
+        model = whisper_cache.get("model")
+        if model is None:
+            from faster_whisper import WhisperModel
+
+            model = WhisperModel("base", device="cpu", compute_type="int8")
+            whisper_cache["model"] = model
+        audio_arr = _decode_audio_16k_mono(clip_path)
+        segments, _ = model.transcribe(audio_arr, language="ko", vad_filter=True)
+        last_end = max(
+            (float(seg.end) for seg in segments if (getattr(seg, "text", "") or "").strip()),
+            default=0.0,
+        )
+        if last_end <= 0.0:
+            return None
+        return min(raw_sec, last_end)
+    except (ImportError, RuntimeError, OSError, ValueError, TypeError) as exc:
+        print(f"[WARN] 네이티브 발화 종료 감지 실패({clip_path.name}), 원본 길이 유지: {exc}", file=sys.stderr)
+        return None
 
 
 class AudioPipelineError(RuntimeError):
@@ -182,6 +259,8 @@ def generate_tts_for_storyboard(
     pitch: str | None = None,
     content_style: ContentStyle | str | None = None,
     tts_fn: Callable[[str, Path, str, str, str], None] | None = None,
+    trim_native_tail: bool = True,
+    speech_end_fn: Callable[[Path, float], float | None] | None = None,
 ) -> dict[str, Any]:
     """03_storyboard.json 기준 Audio-First TTS(또는 native_clip_audio 스킵)와 timeline.json을 확정한다."""
     cfg = load_config()
@@ -234,13 +313,35 @@ def generate_tts_for_storyboard(
     narration_path_str: str | None = None
 
     if resolved_audio_strategy == AudioStrategy.native_clip_audio:
-        # Omni 등 네이티브 클립 오디오 사용 시 TTS·BGM 자동 스킵
+        # Omni 등 네이티브 클립 오디오 사용 시 TTS·BGM 자동 스킵 + 발화 종료 자동 꼬리 트림(+0.6s)
+        whisper_cache: dict[str, Any] = {}
         for cut in board.cuts:
             native_clip = _find_native_clip(run_dir, cut.cut_id, cut.raw_source_path)
-            effective_sec = round(
+            raw_sec = round(
                 probe_duration_sec(native_clip) if native_clip is not None else cut.duration_sec,
                 3,
             )
+            speech_end: float | None = None
+            cutoff_risk = False
+            effective_sec = raw_sec
+            if native_clip is not None and trim_native_tail:
+                speech_end = (
+                    speech_end_fn(native_clip, raw_sec)
+                    if speech_end_fn is not None
+                    else _detect_native_speech_end_sec(native_clip, raw_sec, whisper_cache)
+                )
+                effective_sec, cutoff_risk = compute_native_trimmed_duration(raw_sec, speech_end)
+                if cutoff_risk and speech_end is not None:
+                    print(
+                        f"[WARN] {cut.cut_id}: 발화가 클립 끝({speech_end:.2f}s/{raw_sec:.2f}s)까지 이어져 "
+                        "말 끊김 위험 — 대사를 15~25음절로 줄여 패치 권장",
+                        file=sys.stderr,
+                    )
+                elif effective_sec < raw_sec and speech_end is not None:
+                    print(
+                        f"[TRIM] {cut.cut_id}: 발화 종료 {speech_end:.2f}s → {effective_sec:.2f}s "
+                        f"(꼬리 {raw_sec - effective_sec:.2f}s 자동 컷)"
+                    )
             start_sec = round(cursor_sec, 3)
             end_sec = round(cursor_sec + effective_sec, 3)
             cursor_sec = end_sec
@@ -250,6 +351,8 @@ def generate_tts_for_storyboard(
                     "start_sec": start_sec,
                     "end_sec": end_sec,
                     "duration_sec": effective_sec,
+                    "speech_end_sec": (round(speech_end, 3) if speech_end is not None else None),
+                    "speech_cutoff_risk": cutoff_risk,
                     "narration": cut.narration,
                     "subtitle_lines": list(cut.subtitle_lines),
                     "sfx_cue": cut.sfx_cue,
@@ -563,13 +666,19 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--style", choices=[s.value for s in ContentStyle], help="영상 성격별 TTS 속도 자동 프리셋")
     parser.add_argument("--rate", help="TTS 속도 직접 지정 (예: +15%%)")
     parser.add_argument("--use-whisper", action="store_true", help="Whisper로 자막 타임스탬프 재추출")
+    parser.add_argument("--no-trim-native-tail", action="store_true", help="네이티브 클립 발화 종료 자동 꼬리 트림 비활성화")
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
     args = _build_parser().parse_args(argv)
     try:
-        timeline = generate_tts_for_storyboard(args.run_id, content_style=args.style, rate=args.rate)
+        timeline = generate_tts_for_storyboard(
+            args.run_id,
+            content_style=args.style,
+            rate=args.rate,
+            trim_native_tail=not args.no_trim_native_tail,
+        )
         ass_path = build_ass_subtitles(args.run_id, use_whisper=args.use_whisper)
         print(
             f"[OK] Step 4 오디오/자막 완료 (style={timeline['content_style']}, rate={timeline['tts_rate']}, "
