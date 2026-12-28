@@ -393,3 +393,46 @@ def test_generate_comic_multi_anchor_and_dynamic_per_cut_cast(tmp_path: Path) ->
     # panel_02_b: 컷 전용 cast_anchor_ids=["hero_c"] → [prompt, part_c]
     assert len(calls[2].kwargs["contents"]) == 2
 
+
+def test_export_shorts_storyboard_reuses_raw_panels(tmp_path: Path) -> None:
+    from schemas.storyboard import Storyboard
+    from scripts.step_comic import export_shorts_storyboard
+
+    runs_dir = tmp_path / "runs"
+    run_dir = runs_dir / "comic_osmu"
+    raw_dir = run_dir / "01_raw_panels"
+    raw_dir.mkdir(parents=True)
+
+    board = {
+        "run_id": "comic_osmu",
+        "title": "OSMU 테스트",
+        "track": "story_webtoon",
+        "locked_anchor_id": "bomi_human",
+        "panels": [
+            {"panel_id": "panel_01", "is_cover": True, "headline_line1": "회식 피하려다", "headline_line2": "팀장님 옆자리", "visual_prompt": "cover"},
+            *[
+                {
+                    "panel_id": f"panel_{i:02d}",
+                    "next_hook": "다음 컷",
+                    "sub_panels": [
+                        {"sub_id": "a", "narration_box": f"장면 {i}A", "speech_bubble": "도망가자", "visual_prompt": f"cut {i}a"},
+                        {"sub_id": "b", "narration_box": f"장면 {i}B", "speech_bubble": "실패했다", "visual_prompt": f"cut {i}b"},
+                    ],
+                }
+                for i in range(2, 6)
+            ],
+        ],
+    }
+    (run_dir / "comic_storyboard.json").write_text(json.dumps(board, ensure_ascii=False), encoding="utf-8")
+    Image.new("RGB", (64, 64), (200, 210, 220)).save(raw_dir / "panel_01.jpg", format="JPEG")
+    Image.new("RGB", (64, 64), (210, 200, 220)).save(raw_dir / "panel_02_a.jpg", format="JPEG")
+
+    out_sb = export_shorts_storyboard("comic_osmu", runs_dir=runs_dir)
+    sb = Storyboard.model_validate(json.loads(out_sb.read_text(encoding="utf-8")))
+    assert len(sb.cuts) == 9
+    assert 30.0 <= sb.total_duration_sec <= 60.0
+    assert sb.cuts[0].anchor_ids == ["bomi_human"]
+    assert (run_dir / "04_assets" / "images" / "cut_01.jpg").is_file()
+    assert (run_dir / "04_assets" / "images" / "cut_02.jpg").is_file()
+
+

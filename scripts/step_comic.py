@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import shutil
 import sys
 from pathlib import Path
 from typing import Any
@@ -12,9 +13,22 @@ from typing import Any
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 from schemas.comic import BubblePosition, BubbleStyle, CardLayout, CardTheme, ComicPanel, ComicStoryboard, ComicTrack
+from schemas.storyboard import AudioStrategy, Cut, Storyboard
 from scripts.character_forge import resolve_anchor_image
 from scripts.comic_themes import render_chat_ui_panel, render_magazine_note_panel
-from scripts.config import FONTS_DIR, get_run_dir, load_config, resolve_visual_style_bible
+from scripts.config import (
+    CUT_MAX_SCHEMA_SEC,
+    CUT_MIN_SCHEMA_SEC,
+    FONTS_DIR,
+    SHORTS_MAX_DURATION_SEC,
+    SHORTS_MIN_DURATION_SEC,
+    SUBTITLE_MAX_CHARS_PER_LINE,
+    SUBTITLE_MAX_LINES,
+    ContentStyle,
+    get_run_dir,
+    load_config,
+    resolve_visual_style_bible,
+)
 from scripts.step4_audio import HIGHLIGHT_PATTERN
 from scripts.step4_image import ImageGenError, generate_cut_image
 
@@ -966,12 +980,110 @@ def generate_comic(
     }
 
 
+def _wrap_subtitle_lines(text: str) -> list[str]:
+    cleaned = " ".join(text.replace("\n", " ").split())
+    if not cleaned:
+        return []
+    lines: list[str] = []
+    cur = ""
+    for word in cleaned.split(" "):
+        trial = word if not cur else f"{cur} {word}"
+        if len(trial) <= SUBTITLE_MAX_CHARS_PER_LINE:
+            cur = trial
+        else:
+            if cur:
+                lines.append(cur)
+                if len(lines) >= SUBTITLE_MAX_LINES:
+                    return lines
+            cur = word[:SUBTITLE_MAX_CHARS_PER_LINE]
+    if cur and len(lines) < SUBTITLE_MAX_LINES:
+        lines.append(cur)
+    return lines
+
+
+def export_shorts_storyboard(run_id: str, *, runs_dir: Path | None = None) -> Path:
+    """comic_storyboard.json을 9:16 쇼츠용 03_storyboard.json으로 변환하고 기존 원화를 images/로 재사용 복사한다 ($0)."""
+    run_dir = get_run_dir(run_id, runs_dir=runs_dir)
+    board_path = run_dir / "comic_storyboard.json"
+    if not board_path.is_file():
+        raise ComicError(f"만화 스토리보드 파일이 없습니다: {board_path}")
+    board = ComicStoryboard.model_validate(json.loads(board_path.read_text(encoding="utf-8")))
+
+    raw_dir = run_dir / RAW_PANELS_REL
+    images_dir = run_dir / "04_assets" / "images"
+    images_dir.mkdir(parents=True, exist_ok=True)
+
+    raw_items: list[tuple[str, str, str, list[str], Path]] = []
+    for panel in board.panels:
+        if panel.sub_panels:
+            for sub in panel.sub_panels:
+                narration = " ".join(
+                    p.strip() for p in (sub.narration_box, sub.speech_bubble.replace("\n", " ")) if p and p.strip()
+                )
+                cast_ids = board.effective_anchor_ids(sub.cast_anchor_ids or panel.cast_anchor_ids)
+                raw_items.append(
+                    (f"{panel.panel_id}_{sub.sub_id}", narration, sub.visual_prompt.strip(), cast_ids, raw_dir / f"{panel.panel_id}_{sub.sub_id}.jpg")
+                )
+        else:
+            narration = " ".join(
+                p.strip()
+                for p in (
+                    panel.headline_line1,
+                    panel.headline_line2,
+                    panel.caption_text,
+                    panel.speech_bubble.replace("\n", " "),
+                )
+                if p and p.strip()
+            )
+            cast_ids = board.effective_anchor_ids(panel.cast_anchor_ids)
+            raw_items.append((panel.panel_id, narration, panel.visual_prompt.strip(), cast_ids, raw_dir / f"{panel.panel_id}.jpg"))
+
+    if not raw_items:
+        raise ComicError("쇼츠로 변환할 컷이 없습니다.")
+
+    target_total = max(SHORTS_MIN_DURATION_SEC + 2.0, min(SHORTS_MAX_DURATION_SEC - 2.0, len(raw_items) * 3.5))
+    per_cut = round(max(CUT_MIN_SCHEMA_SEC, min(CUT_MAX_SCHEMA_SEC, target_total / len(raw_items))), 2)
+
+    cuts: list[Cut] = []
+    for idx, (_src_id, narration, prompt, cast_ids, src_img) in enumerate(raw_items, start=1):
+        cut_id = f"cut_{idx:02d}"
+        if src_img.is_file():
+            shutil.copy2(src_img, images_dir / f"{cut_id}.jpg")
+        cuts.append(
+            Cut(
+                cut_id=cut_id,
+                duration_sec=per_cut,
+                narration=narration or board.title,
+                subtitle_lines=_wrap_subtitle_lines(narration or board.title),
+                visual_prompt=prompt or "korean webtoon scene, no text",
+                anchor_ids=cast_ids,
+            )
+        )
+
+    hook = " ".join(p.strip() for p in (board.panels[0].headline_line1, board.panels[0].headline_line2) if p and p.strip()) or board.title
+    sb = Storyboard(
+        run_id=board.run_id,
+        title=board.title,
+        hook_text=hook,
+        audio_strategy=AudioStrategy.local_tts,
+        content_style=ContentStyle.story,
+        visual_style_bible=board.visual_style_bible.strip() or resolve_visual_style_bible(board.visual_style),
+        cuts=cuts,
+    )
+    out_path = run_dir / "03_storyboard.json"
+    tmp_path = out_path.with_suffix(".json.tmp")
+    tmp_path.write_text(sb.model_dump_json(indent=2) + "\n", encoding="utf-8")
+    tmp_path.replace(out_path)
+    return out_path
+
+
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="SNS 인스타툰/웹툰·캐러셀 만화 생성기")
     parser.add_argument("--run-id", required=True)
     parser.add_argument("--panels", help="쉼표로 구분된 panel_id 목록 (예: panel_02,panel_03)")
     parser.add_argument("--force", action="store_true")
     parser.add_argument("--model", help="이미지 생성 모델명 오버라이드")
+    parser.add_argument("--export-shorts", action="store_true", help="기존 원화를 재사용해 03_storyboard.json(쇼츠용)으로 자동 변환")
     return parser
 
 
@@ -979,6 +1091,10 @@ def main(argv: list[str] | None = None) -> int:
     args = _build_parser().parse_args(argv)
     only_panels = [p.strip() for p in args.panels.split(",") if p.strip()] if args.panels else None
     try:
+        if args.export_shorts:
+            out_sb = export_shorts_storyboard(args.run_id)
+            print(f"[ALL PASS] 쇼츠 스토리보드 변환 완료: {out_sb}")
+            return 0
         result = generate_comic(args.run_id, only_panels=only_panels, force=args.force, model_name=args.model)
         print(f"[ALL PASS] 인스타툰 {len(result['final_panels'])}컷 생성 완료")
         print(f"[OK] 콘택트 시트: {result['contact_sheet']}")
