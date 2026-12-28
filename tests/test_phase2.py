@@ -741,5 +741,5 @@ def test_per_cut_voice_context_badge_and_silence_beat(tmp_path: Path) -> None:
     assert ",ContextBadge,,0,0,0,,소확행 중" in ass_text
     assert ",ContextBadge,,0,0,0,,사망 플래그" in ass_text
     assert ",ContextBadge,,0,0,0,,인생 주마등" in ass_text
-    assert "&H004CE6FF&" in ass_text
+    assert "{\\c&H004CE6FF&}잠깐 얘기할까?" in ass_text
 

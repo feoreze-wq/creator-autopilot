@@ -61,6 +61,7 @@ def generate_cut_image(
     ref_image_path: Path | None = None,
     ref_image_paths: list[Path] | None = None,
     run_id: str = "",
+    track_usage: bool | None = None,
     client: Any | None = None,
 ) -> Path:
     """단일 컷 프롬프트를 GEMINI_API_KEY로 JPEG 이미지로 생성한다 (단일/다중 참조 이미지 지원)."""
@@ -119,7 +120,8 @@ def generate_cut_image(
     out_path.parent.mkdir(parents=True, exist_ok=True)
     with Image.open(io.BytesIO(raw_bytes)) as img:
         img.convert("RGB").save(out_path, format="JPEG", quality=92)
-    if client is None:
+    should_track = (client is None) if track_usage is None else track_usage
+    if should_track:
         record_api_usage(
             "image",
             model=used_model,
@@ -186,6 +188,7 @@ def generate_images_for_storyboard(
             model_name=resolved_model,
             ref_image_path=anchor_ref_path,
             run_id=run_id,
+            track_usage=(client is None),
             client=genai_client,
         )
         print(f"[OK] {cut.cut_id} 생성 완료 ({resolved_model}): {out_path}")

@@ -322,4 +322,59 @@ def test_usage_tracker_records_and_summarizes_budget(tmp_path: Path) -> None:
     line = format_usage_line(run_id="r1", ledger_path=ledger)
     assert "[COST]" in line and "$0.60" in line and "$0.64" in line
 
+    # 빈 파일(공백만 있는 파일) 방어 확인
+    empty_ledger = tmp_path / "empty_ledger.json"
+    empty_ledger.write_text("   \n", encoding="utf-8")
+    assert summarize_usage(ledger_path=empty_ledger)["month_calls"] == 0
+
+
+def test_step4_image_and_comic_forward_usage_tracking(tmp_path: Path) -> None:
+    from unittest.mock import patch
+    from scripts.step4_image import generate_images_for_storyboard
+
+    runs_dir = tmp_path / "runs"
+    run_dir = runs_dir / "track_run"
+    run_dir.mkdir(parents=True)
+    sb = {
+        "run_id": "track_run",
+        "title": "과금 전달 테스트",
+        "hook_text": "테스트",
+        "cuts": [
+            {"cut_id": f"cut_{i:02d}", "duration_sec": 4.0, "narration": "t", "subtitle_lines": ["t"], "visual_prompt": "shot"}
+            for i in range(1, 9)
+        ],
+    }
+    (run_dir / "03_storyboard.json").write_text(json.dumps(sb, ensure_ascii=False), encoding="utf-8")
+
+    buf = io.BytesIO()
+    Image.new("RGB", (64, 64), (100, 120, 140)).save(buf, format="PNG")
+    fake_part = MagicMock()
+    fake_part.inline_data.data = buf.getvalue()
+    fake_resp = MagicMock(candidates=[MagicMock(content=MagicMock(parts=[fake_part]))])
+    fake_client = MagicMock()
+    fake_client.models.generate_content.return_value = fake_resp
+
+    with patch("scripts.step4_image.genai.Client", return_value=fake_client), patch(
+        "scripts.step4_image.record_api_usage"
+    ) as mock_rec:
+        generate_images_for_storyboard("track_run", runs_dir=runs_dir, api_key="dummy", only_cuts=["cut_01"])
+    assert mock_rec.call_count == 1
+    assert mock_rec.call_args.kwargs["run_id"] == "track_run"
+
+    comic_dir = runs_dir / "comic_track"
+    comic_dir.mkdir(parents=True)
+    board = {
+        "run_id": "comic_track",
+        "title": "코믹 run_id 전달",
+        "track": "story_webtoon",
+        "panels": [
+            {"panel_id": "panel_01", "is_cover": True, "headline_line1": "표지", "visual_prompt": "cover"},
+            {"panel_id": "panel_02", "caption_text": "2컷", "visual_prompt": "cut 2"},
+        ],
+    }
+    (comic_dir / "comic_storyboard.json").write_text(json.dumps(board, ensure_ascii=False), encoding="utf-8")
+    with patch("scripts.step_comic.generate_cut_image") as mock_gen:
+        generate_comic("comic_track", runs_dir=runs_dir, api_key="dummy", fonts_dir=FONTS_DIR, client=fake_client)
+    assert all(c.kwargs["run_id"] == "comic_track" for c in mock_gen.call_args_list)
+
 

@@ -18,7 +18,10 @@ from scripts.config import API_USAGE_LEDGER_PATH, load_config
 def _load_entries(ledger_path: Path) -> list[dict[str, Any]]:
     if not ledger_path.is_file():
         return []
-    raw = json.loads(ledger_path.read_text(encoding="utf-8"))
+    text = ledger_path.read_text(encoding="utf-8").strip()
+    if not text:
+        return []
+    raw = json.loads(text)
     if isinstance(raw, list):
         return raw
     return list(raw.get("entries", []))

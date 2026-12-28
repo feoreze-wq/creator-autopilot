@@ -527,6 +527,7 @@ def build_ass_subtitles(
                 if cut.get("subtitle_color_hex")
                 else primary_ass
             )
+            color_prefix = f"{{\\c{cut_primary_ass}}}" if cut_primary_ass != primary_ass else ""
             badge_text = str(cut.get("context_badge") or "").strip()
             if badge_text:
                 sub_events.append(
@@ -535,7 +536,7 @@ def build_ass_subtitles(
             if split_subtitles and len(lines) == 2 and dur_f >= 2.2:
                 mid_f = round(start_f + dur_f / 2.0, 3)
                 for seg_start, seg_end, chunk in ((start_f, mid_f, lines[0]), (mid_f, end_f, lines[1])):
-                    styled = f"{POP_IN_TAG}{_highlight_subtitle_text(chunk, primary_ass=cut_primary_ass, accent_ass=accent_ass)}"
+                    styled = f"{POP_IN_TAG}{color_prefix}{_highlight_subtitle_text(chunk, primary_ass=cut_primary_ass, accent_ass=accent_ass)}"
                     sub_events.append(
                         f"Dialogue: 0,{_format_ass_time(seg_start)},{_format_ass_time(seg_end)},Default,,0,0,0,,{styled}"
                     )
@@ -546,7 +547,7 @@ def build_ass_subtitles(
                 continue
             start_str = _format_ass_time(start_f)
             end_str = _format_ass_time(end_f)
-            styled = f"{POP_IN_TAG}{_highlight_subtitle_text(text, primary_ass=cut_primary_ass, accent_ass=accent_ass)}"
+            styled = f"{POP_IN_TAG}{color_prefix}{_highlight_subtitle_text(text, primary_ass=cut_primary_ass, accent_ass=accent_ass)}"
             sub_events.append(f"Dialogue: 0,{start_str},{end_str},Default,,0,0,0,,{styled}")
 
     events.extend(sub_events)

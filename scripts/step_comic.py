@@ -741,6 +741,7 @@ def _generate_raw_if_needed(
     ref_image_paths: list[Path] | None = None,
     resolved_key: str,
     resolved_model: str,
+    run_id: str = "",
     client: Any | None,
     label: str,
 ) -> None:
@@ -754,6 +755,7 @@ def _generate_raw_if_needed(
                 aspect_ratio=aspect_ratio,
                 ref_image_path=ref_image_path,
                 ref_image_paths=ref_image_paths,
+                run_id=run_id,
                 client=client,
             )
         except ImageGenError as exc:
@@ -857,6 +859,7 @@ def generate_comic(
                     ref_image_paths=ref_paths or None,
                     resolved_key=resolved_key,
                     resolved_model=resolved_model,
+                    run_id=board.run_id,
                     client=client,
                     label=f"{panel.panel_id}_{sub.sub_id}",
                 )
@@ -908,6 +911,7 @@ def generate_comic(
             ref_image_paths=ref_paths or None,
             resolved_key=resolved_key,
             resolved_model=resolved_model,
+            run_id=board.run_id,
             client=client,
             label=panel.panel_id,
         )
