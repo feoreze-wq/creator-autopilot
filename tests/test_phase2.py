@@ -513,6 +513,57 @@ def test_native_clip_audio_auto_tail_trim_and_cutoff_warning(tmp_path: Path) -> 
     assert timeline["total_duration_sec"] == 23.7
 
 
+def test_step4_omni_new_scene_breaks_last_frame_chaining(tmp_path: Path) -> None:
+    import base64
+    from unittest.mock import MagicMock, patch
+    from scripts.step4_omni import generate_omni_clips
+
+    runs_dir = tmp_path / "runs"
+    run_dir = runs_dir / "run_new_scene"
+    omni_dir = run_dir / "04_assets" / "omni_inbox"
+    omni_dir.mkdir(parents=True, exist_ok=True)
+    # cut_01이 이미 캐시된 상태
+    (omni_dir / "cut_01.mp4").write_bytes(b"fake_prev_video")
+    board = {
+        "run_id": "run_new_scene",
+        "title": "새 씬 차단 테스트",
+        "hook_text": "테스트",
+        "audio_strategy": "native_clip_audio",
+        "cuts": [
+            {
+                "cut_id": f"cut_{i:02d}",
+                "duration_sec": 4.0,
+                "narration": f"대사 {i}",
+                "subtitle_lines": [f"자막 {i}"],
+                "visual_prompt": "clean shot",
+                "new_scene": (i == 2),
+            }
+            for i in range(1, 9)
+        ],
+    }
+    (run_dir / "03_storyboard.json").write_text(json.dumps(board, ensure_ascii=False), encoding="utf-8")
+
+    fake_resp = MagicMock()
+    fake_resp.id = "int_new_scene"
+    fake_resp.status = "completed"
+    fake_resp.output_video = MagicMock(data=base64.b64encode(b"fake_mp4").decode("ascii"), uri=None)
+    fake_client = MagicMock()
+    fake_client.interactions.create.return_value = fake_resp
+
+    with patch("scripts.step4_omni.extract_last_frame") as mock_extract:
+        generate_omni_clips(
+            "run_new_scene",
+            runs_dir=runs_dir,
+            api_key="test-key",
+            only_cuts=["cut_02"],
+            client=fake_client,
+        )
+        mock_extract.assert_not_called()
+
+    call_kwargs = fake_client.interactions.create.call_args.kwargs
+    assert "previous_interaction_id" not in call_kwargs
+
+
 def test_step4_omni_budget_guard_and_last_frame_chaining(tmp_path: Path) -> None:
     from unittest.mock import MagicMock, patch
 

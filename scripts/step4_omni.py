@@ -296,6 +296,13 @@ def generate_omni_clips(
             prev_interaction_id = None
             prev_cumulative_sec = 0.0
             chain_len = 0
+        elif cut.new_scene:
+            # 장소·소품이 바뀌는 새 씬은 이전 컷 마지막 프레임 체이닝을 차단하고 캐릭터 앵커만 참조한다
+            prev_interaction_id = None
+            prev_cumulative_sec = 0.0
+            chain_len = 0
+            if locked_anchor_ref is not None:
+                ref_image_path = locked_anchor_ref
         else:
             if prev_cut_id:
                 prev_video = omni_dir / f"{prev_cut_id}.mp4"

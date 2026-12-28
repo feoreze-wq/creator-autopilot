@@ -46,6 +46,7 @@ class Cut(BaseModel):
     mode_override: ProductionMode | None = None
     raw_source_path: str | None = None
     raw_trim_start_sec: float | None = Field(default=None, ge=0.0)
+    new_scene: bool = False
     locked: bool = False
 
     @field_validator("cut_id")
