@@ -154,6 +154,18 @@ python -m scripts.series_manager context --series-id tax_2027
 python -m scripts.series_manager next-run-id --series-id tax_2027 --slug card_25pct
 ```
 
+### 쿠팡 파트너스 상품 마케팅 (`/auto-comic` · `/auto-shorts` 주제 `D`)
+```bash
+# 승인 전(수동 모드): CSV(name,affiliate_url,category,target_user,pros,cons,price_note,is_rocket,tested)
+python -m scripts.coupang_partners import-csv --run-id singles/my_pick --file products.csv
+# 승인 후(Open API, .env에 COUPANG_ACCESS_KEY/SECRET_KEY): 수집 + 공식 딥링크 변환
+python -m scripts.coupang_partners collect --run-id singles/my_pick --mode search --keyword "무선청소기" --limit 5
+# 대가성 문구·공식 링크·인포크 항목 반영 + 가이드라인 검수(위반 시 저장 거부)
+python -m scripts.coupang_partners apply --run-id singles/my_pick
+python -m scripts.coupang_partners check --file runs/singles/my_pick/06_publish/blog_post.md
+```
+> 쿠팡 페이지 크롤링은 약관 위반이라 지원하지 않습니다. Open API 키는 파트너스 실적 15만 원 승인 후 발급되며, 시간당 한도(검색 10회/기타 100회)는 90%에서 자체 중단합니다.
+
 ### YouTube Shorts 제작 (`/auto-shorts`)
 ```bash
 python -m scripts.step1_collect --run-id <run_id>

@@ -12,7 +12,7 @@ description: SNS용 인스타툰/캐러셀 만화(4:5 1080x1350 또는 1:1 1080x
   - 콘텐츠 목적(`스토리` | `정보` | `마케팅`) & 전개 방식(**`단편` `runs/singles/{slug}`** | **`시리즈` `runs/series/{series_id}/ep{NN}_{slug}/{story|card_magazine|card_chat}`**, `series_manager list`·`context`·`next-run-id` 활용; 회차 공통 배포 팩은 `ep{NN}_{slug}/06_publish/`)
   - **캐릭터 규칙**: 단편은 기본 메인 캐릭터 자동 적용(`info_cardnews` 오브젝트/매거진 전용 제외). 시리즈는 기존 `anchor_ids` 자동 승계(신규 시리즈는 Gate 0-B에서 캐릭터 선택/신규 생성 후 진행).
   - 제작 트랙: `story_webtoon`(2컷 수직 분할 2인 티키타카) | `info_cardnews`(실전 정보형) | `osmu_twin`(동일 주제 웹툰+카드뉴스 세트) | `hybrid`
-  - 주제
+  - 주제 (일반 주제 또는 **`D` 상품 추천(쿠팡 파트너스)**: 승인 전 `python -m scripts.coupang_partners import-csv`, 승인 후 `collect`로 `product_pack.json` 확보 → 목적 `마케팅`, 카드뉴스 테마 `magazine_note`(`receipt`/`cheat_sheet`) 권장, 상품별 장점·**아쉬운 점**·추천 대상 포함, 가격 단정 금지. 제작 후 `coupang_partners apply`로 대가성 문구·공식 링크·인포크 항목 반영 및 가이드라인 검수 통과 필수. 쿠팡 페이지 크롤링·무단 캡처 금지)
 - **Gate 0-B (트랙 맞춤 옵션 — 1턴, 해당 항목만 질문)**:
   - **타겟 독자 · 말투 톤**(예: 2030 직장인 / 신혼·육아 / 5060 시니어 / 직설 요약형) + **CTA 목표**(저장 / DM 공유 / 팔로우·다음 화 예고 / 마케팅 링크 `cta_target`)
   - **카드뉴스(`info_cardnews`/`osmu_twin`)**:

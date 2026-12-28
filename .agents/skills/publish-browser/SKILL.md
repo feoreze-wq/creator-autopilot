@@ -19,6 +19,7 @@ description: YouTube Studio·Instagram·Threads·네이버 블로그·티스토�
   - **Threads**: `https://www.threads.net`
   - **네이버 블로그**: `https://blog.naver.com`
   - **티스토리**: `https://www.tistory.com`
+  - **인포크링크(링크인바이오)**: `https://link.inpock.co.kr`
 - 사용자에게 아래 내용을 안내하고 **`"진행해"`** 회신을 받을 때까지 대기한다:
   - 크롬 창에서 해당 채널 **로그인 · 2FA · CAPTCHA 통과** 완료 여부
 - 아이디·비밀번호·쿠키는 코드·`.env`·문서에 절대 저장하지 않는다.
@@ -32,3 +33,9 @@ description: YouTube Studio·Instagram·Threads·네이버 블로그·티스토�
 - 기본 마감 상태는 **`임시저장(Draft)` / `비공개(Unlisted/Private)` / `예약`**으로 저장한 뒤 화면 요약·스크린샷을 사용자에게 보고한다.
 - 즉시 공개 발행은 사용자가 **`"발행해"`** 또는 **`"바로 발행"`**을 명시한 경우에만 수행한다.
 - 배포 완료(또는 예약 완료) 후 시리즈 실행이면 `python -m scripts.series_manager add-episode ...` / 추후 `record-metrics`로 이력을 누적한다.
+
+## 4. 쿠팡 파트너스 상품 게시 규칙 (`product_pack.json`이 있는 run)
+- 입력 전 반드시 `python -m scripts.coupang_partners apply --run-id {run_id}`로 가이드라인 검수를 통과시킨다 (실패 시 발행 준비 중단).
+- 대가성 문구는 제목/본문 **최상단**, 인스타·스레드는 캡션 **첫 줄**, 인포크링크는 링크 목록 근처에 표시한다. 하단·더보기 뒤 배치 금지.
+- 링크는 파트너스 **공식 간편링크**(`link.coupang.com`/`coupa.ng`)만 사용하고 제3자 단축 URL·일반 쿠팡 URL은 금지한다. 가격 단정 표기 금지(변동 단서 필수).
+- `inpock` 채널은 `publish_pack.json`의 `inpock` 항목(링크 제목 + `cta_url`)을 사용자 로그인 세션에서 입력만 하고 저장/임시 상태로 마감한다. **쿠팡 사이트 자체는 `/browser`로 조작·수집하지 않는다.**

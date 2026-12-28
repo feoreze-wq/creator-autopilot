@@ -12,7 +12,7 @@ description: YouTube Shorts 분석 및 30~60초(9:16, 1080x1920, 30fps) 제작 �
 - **Gate 0-A (공통 뼈대 확정 — 1턴)**:
   - 콘텐츠 목적(`영상` | `스토리` | `정보` | `마케팅`) & 전개 방식(**`단편` `runs/singles/{slug}`** | **`시리즈` `runs/series/{series_id}/ep{NN}_{slug}`**, `series_manager list`·`context`·`next-run-id` 활용)
   - **캐릭터 규칙**: 단편은 기본 메인 캐릭터 자동 적용. 시리즈는 기존 `anchor_ids` 자동 승계(신규 시리즈는 Gate 0-B에서 캐릭터 선택/신규 생성 후 진행).
-  - 주제 방식: `A` 벤치마크(`@핸들` / `keyword:` / URL) | `B` 직접 주제 입력 | `C` 정밀 데이터(`opendart:` / `policy:` → `fact_data`)
+  - 주제 방식: `A` 벤치마크(`@핸들` / `keyword:` / URL) | `B` 직접 주제 입력 | `C` 정밀 데이터(`opendart:` / `policy:` → `fact_data`) | `D` 상품 추천(쿠팡 파트너스 `product_pack.json`, 목적 `마케팅`, 영상 설명란·화면 상단에 대가성 문구 필수, `coupang_partners apply`/`check`로 검수)
 - **Gate 0-B (쇼츠 맞춤 옵션 — 1턴)**:
   - **타겟 독자 · 말투 톤**(예: 2030 직장인 친근형 / 5060 시니어 큰 글씨형 / 직설 요약형) + **CTA 목표**(저장 / DM 공유 / 팔로우·다음 화 예고 / 마케팅 링크 `cta_target`)
   - 영상 생성 방식: `1` `image_motion` | `2` `google_flow` | `3` `omni_api` | `4` `hybrid_flow` | `5` `hybrid_omni`
