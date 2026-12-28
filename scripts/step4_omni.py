@@ -130,8 +130,9 @@ def compose_continuous_prompt(
     *,
     style_bible: str = "",
     has_prev_frame: bool = False,
+    voice_tone: str = "",
 ) -> str:
-    """공통 화풍 바이블과 직전 프레임 연속성 지시문을 결합한다."""
+    """공통 화풍 바이블·직전 프레임 연속성·시나리오 말투/연기 톤 지시문을 결합한다."""
     parts: list[str] = []
     if style_bible.strip():
         parts.append(f"Consistent visual style bible: {style_bible.strip()}.")
@@ -139,6 +140,8 @@ def compose_continuous_prompt(
         parts.append(
             "Continue seamlessly from the attached previous frame maintaining exact character, lighting, palette, and camera mood."
         )
+    if voice_tone.strip():
+        parts.append(f"Voice acting & speech tone direction: {voice_tone.strip()}.")
     parts.append(cut_prompt.strip())
     return " ".join(parts)
 
@@ -319,6 +322,7 @@ def generate_omni_clips(
             cut.visual_prompt,
             style_bible=board.visual_style_bible,
             has_prev_frame=has_prev_frame or prev_interaction_id is not None,
+            voice_tone=(cut.voice_tone or board.speech_tone or ""),
         )
         input_items: list[dict[str, Any]] = [{"type": "text", "text": full_prompt}]
         if ref_image_path is not None:

@@ -564,6 +564,60 @@ def test_step4_omni_new_scene_breaks_last_frame_chaining(tmp_path: Path) -> None
     assert "previous_interaction_id" not in call_kwargs
 
 
+def test_step4_omni_injects_speech_tone_and_cut_override(tmp_path: Path) -> None:
+    import base64
+    from unittest.mock import MagicMock
+    from scripts.step4_omni import compose_continuous_prompt, generate_omni_clips
+
+    composed = compose_continuous_prompt("cat speaks", voice_tone="deadpan exhausted half-polite tone")
+    assert "Voice acting & speech tone direction: deadpan exhausted half-polite tone." in composed
+
+    runs_dir = tmp_path / "runs"
+    run_dir = runs_dir / "run_tone"
+    run_dir.mkdir(parents=True, exist_ok=True)
+    board = {
+        "run_id": "run_tone",
+        "title": "말투 주입 테스트",
+        "hook_text": "테스트",
+        "audio_strategy": "native_clip_audio",
+        "speech_tone": "cynical half-polite Korean office tone",
+        "cuts": [
+            {
+                "cut_id": f"cut_{i:02d}",
+                "duration_sec": 4.0,
+                "narration": f"대사 {i}",
+                "subtitle_lines": [f"자막 {i}"],
+                "visual_prompt": "clean shot",
+                "new_scene": (i == 2),
+                "voice_tone": ("dramatic royal sageuk tone" if i == 2 else None),
+            }
+            for i in range(1, 9)
+        ],
+    }
+    (run_dir / "03_storyboard.json").write_text(json.dumps(board, ensure_ascii=False), encoding="utf-8")
+
+    fake_resp = MagicMock()
+    fake_resp.id = "int_tone"
+    fake_resp.status = "completed"
+    fake_resp.output_video = MagicMock(data=base64.b64encode(b"fake_mp4").decode("ascii"), uri=None)
+    fake_client = MagicMock()
+    fake_client.interactions.create.return_value = fake_resp
+
+    generate_omni_clips(
+        "run_tone",
+        runs_dir=runs_dir,
+        api_key="test-key",
+        only_cuts=["cut_01", "cut_02"],
+        client=fake_client,
+    )
+    calls = fake_client.interactions.create.call_args_list
+    cut1_text = calls[0].kwargs["input"][0]["text"]
+    cut2_text = calls[1].kwargs["input"][0]["text"]
+    assert "Voice acting & speech tone direction: cynical half-polite Korean office tone." in cut1_text
+    assert "Voice acting & speech tone direction: dramatic royal sageuk tone." in cut2_text
+    assert "cynical half-polite Korean office tone" not in cut2_text
+
+
 def test_step4_omni_budget_guard_and_last_frame_chaining(tmp_path: Path) -> None:
     from unittest.mock import MagicMock, patch
 

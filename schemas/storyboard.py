@@ -40,6 +40,7 @@ class Cut(BaseModel):
     voice_name: str | None = None
     voice_rate: str | None = None
     voice_pitch: str | None = None
+    voice_tone: str | None = None
     subtitle_color_hex: str | None = None
     context_badge: str | None = None
     anchor_ids: list[str] = Field(default_factory=list)
@@ -87,6 +88,7 @@ class Storyboard(BaseModel):
     content_style: ContentStyle | None = None
     bgm_track: str | None = None
     visual_style_bible: str = ""
+    speech_tone: str | None = None
     subtitle_font: str | None = None
     subtitle_position: str | None = None
     subtitle_primary_color: str | None = None
