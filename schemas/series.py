@@ -24,6 +24,7 @@ class ContentFormat(str, Enum):
     shorts = "shorts"
     story_webtoon = "story_webtoon"
     info_cardnews = "info_cardnews"
+    webnovel = "webnovel"
     osmu_twin = "osmu_twin"
 
 
@@ -63,6 +64,10 @@ class SeriesPlan(BaseModel):
     product_anchor_id: str | None = None
     cta_target: str = ""
     world_bible: str = ""
+    story_tone: str = ""
+    protagonist_mode: str = "fixed"
+    open_foreshadowings: list[str] = Field(default_factory=list)
+    character_states: dict[str, str] = Field(default_factory=dict)
     episodes: list[EpisodeRecord] = Field(default_factory=list)
 
     def next_episode_no(self) -> int:
@@ -85,6 +90,15 @@ class SeriesPlan(BaseModel):
             lines.append(f"마케팅 CTA 대상: {self.cta_target}")
         if self.world_bible:
             lines.append(f"세계관/말투: {self.world_bible}")
+        if self.story_tone:
+            lines.append(f"장르/톤: {self.story_tone}")
+        if self.protagonist_mode != "fixed":
+            lines.append(f"주인공 운영 방식: {self.protagonist_mode}")
+        if self.character_states:
+            state_txt = ", ".join(f"{name}: {state}" for name, state in self.character_states.items())
+            lines.append(f"인물 상태: {state_txt}")
+        if self.open_foreshadowings:
+            lines.append(f"미회수 떡밥: {' / '.join(self.open_foreshadowings)}")
 
         if self.episodes:
             recent = self.episodes[-5:]

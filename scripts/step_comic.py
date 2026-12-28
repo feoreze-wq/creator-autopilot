@@ -731,13 +731,30 @@ def _render_info_card_panel(
     return out_path
 
 
+def _resolve_cast_ref_paths(anchor_ids: list[str], *, fallback: Path | None = None) -> list[Path]:
+    """캐릭터 ID 목록을 중복 제거된 참조 이미지 경로 목록으로 변환한다."""
+    paths: list[Path] = []
+    seen: set[Path] = set()
+    for aid in anchor_ids:
+        resolved = resolve_anchor_image(aid)
+        if resolved is not None and resolved.is_file():
+            key = resolved.resolve()
+            if key not in seen:
+                paths.append(resolved)
+                seen.add(key)
+    if not paths and fallback is not None and fallback.is_file():
+        paths.append(fallback)
+    return paths
+
+
 def _generate_raw_if_needed(
     *,
     raw_path: Path,
     prompt: str,
     need_gen: bool,
     aspect_ratio: str,
-    ref_image_path: Path | None,
+    ref_image_path: Path | None = None,
+    ref_image_paths: list[Path] | None = None,
     resolved_key: str,
     resolved_model: str,
     client: Any | None,
@@ -752,6 +769,7 @@ def _generate_raw_if_needed(
                 model_name=resolved_model,
                 aspect_ratio=aspect_ratio,
                 ref_image_path=ref_image_path,
+                ref_image_paths=ref_image_paths,
                 client=client,
             )
         except ImageGenError as exc:
@@ -790,9 +808,10 @@ def generate_comic(
     final_dir.mkdir(parents=True, exist_ok=True)
 
     style_bible = board.visual_style_bible.strip() or resolve_visual_style_bible(board.visual_style)
+    default_anchor_ids = board.effective_anchor_ids()
     first_raw_path: Path | None = None
-    if board.locked_anchor_id:
-        first_raw_path = resolve_anchor_image(board.locked_anchor_id)
+    if default_anchor_ids:
+        first_raw_path = resolve_anchor_image(default_anchor_ids[0])
     final_paths: list[Path] = []
     rendered_panels: list[ComicPanel] = []
     total = len(board.panels)
@@ -800,7 +819,7 @@ def generate_comic(
     use_char_ref = board.track != ComicTrack.info_cardnews
     avatar_left = raw_dir / "avatar_left.png"
     avatar_right = raw_dir / "avatar_right.png"
-    if first_raw_path is not None and board.locked_anchor_id:
+    if first_raw_path is not None and default_anchor_ids:
         anchor_dir = first_raw_path.parent
         if not avatar_left.is_file() and (anchor_dir / "avatar_left.png").is_file():
             avatar_left = anchor_dir / "avatar_left.png"
@@ -842,14 +861,16 @@ def generate_comic(
                     force or not sub_raw.is_file()
                 ) and not (panel.locked and sub_raw.is_file())
                 prompt_parts = [style_bible, sub.visual_prompt.strip(), "no text, no Korean text, no speech bubbles, no watermarks"]
-                if use_char_ref and first_raw_path is not None and first_raw_path.is_file():
+                cut_cast_ids = board.effective_anchor_ids(sub.cast_anchor_ids or panel.cast_anchor_ids)
+                ref_paths = _resolve_cast_ref_paths(cut_cast_ids, fallback=first_raw_path) if use_char_ref else []
+                if ref_paths:
                     prompt_parts.append("Keep the exact same characters, faces, and outfits as the reference image.")
                 _generate_raw_if_needed(
                     raw_path=sub_raw,
                     prompt=" ".join(p for p in prompt_parts if p),
                     need_gen=need_gen,
                     aspect_ratio="16:9",
-                    ref_image_path=first_raw_path if use_char_ref else None,
+                    ref_image_paths=ref_paths or None,
                     resolved_key=resolved_key,
                     resolved_model=resolved_model,
                     client=client,
@@ -891,14 +912,16 @@ def generate_comic(
             force or not raw_path.is_file()
         ) and not (panel.locked and raw_path.is_file())
         prompt_parts = [style_bible, panel.visual_prompt.strip(), "no text, no Korean text, no speech bubbles, no watermarks"]
-        if use_char_ref and first_raw_path is not None and first_raw_path.is_file():
+        panel_cast_ids = board.effective_anchor_ids(panel.cast_anchor_ids)
+        ref_paths = _resolve_cast_ref_paths(panel_cast_ids, fallback=first_raw_path) if use_char_ref else []
+        if ref_paths:
             prompt_parts.append("Keep the exact same protagonist character design, hair, face, and outfit as the reference image.")
         _generate_raw_if_needed(
             raw_path=raw_path,
             prompt=" ".join(p for p in prompt_parts if p),
             need_gen=need_gen,
             aspect_ratio=("16:9" if panel.info_rows else board.aspect.gemini_aspect_ratio),
-            ref_image_path=first_raw_path if use_char_ref else None,
+            ref_image_paths=ref_paths or None,
             resolved_key=resolved_key,
             resolved_model=resolved_model,
             client=client,

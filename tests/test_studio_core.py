@@ -277,3 +277,30 @@ def test_step0_check_onboarding_hints(tmp_path: Path) -> None:
         series_dir=empty_series,
     )
     assert collect_onboarding_hints(anchors_dir=empty_anchors, series_dir=empty_series) == []
+
+
+def test_series_webnovel_rotating_protagonist_and_continuity(tmp_path: Path) -> None:
+    series_dir = tmp_path / "series"
+    plan = create_series(
+        "novel_anthology",
+        title="어느 날 고양이가 말했다",
+        purpose=ContentPurpose.story,
+        default_format=ContentFormat.webnovel,
+        visual_style=VisualStyle.webtoon_2d,
+        anchor_ids=["bomi"],
+        story_tone="코믹 일상",
+        protagonist_mode="rotating",
+        series_dir=series_dir,
+    )
+    plan.open_foreshadowings.append("옥상에서 주운 황금 방울의 정체")
+    plan.character_states["봄이"] = "집사 월급날마다 잔소리 레벨 상승"
+    from scripts.series_manager import save_series
+
+    save_series(plan, series_dir=series_dir)
+    ctx = list_series(series_dir=series_dir)[0].to_prompt_context()
+    assert "webnovel" in ctx
+    assert "코믹 일상" in ctx
+    assert "rotating" in ctx
+    assert "황금 방울의 정체" in ctx
+    assert "잔소리 레벨 상승" in ctx
+

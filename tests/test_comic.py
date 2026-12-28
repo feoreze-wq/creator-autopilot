@@ -337,3 +337,59 @@ def test_modern_card_themes_magazine_note_and_chat_ui_zero_api_cost(tmp_path: Pa
         generate_comic("t_chat_anchor", runs_dir=runs_dir, api_key="", fonts_dir=FONTS_DIR, client=fake_client)
     assert mock_render.call_args.kwargs["avatar_left_path"] == anchor_dir / "avatar_left.png"
     assert mock_render.call_args.kwargs["avatar_right_path"] == anchor_dir / "avatar_right.png"
+
+
+def test_generate_comic_multi_anchor_and_dynamic_per_cut_cast(tmp_path: Path) -> None:
+    from unittest.mock import patch
+
+    runs_dir = tmp_path / "runs"
+    run_dir = runs_dir / "comic_cast"
+    run_dir.mkdir(parents=True)
+
+    hero_a = tmp_path / "hero_a.jpg"
+    hero_b = tmp_path / "hero_b.jpg"
+    hero_c = tmp_path / "hero_c.jpg"
+    Image.new("RGB", (64, 64), (240, 120, 120)).save(hero_a, format="JPEG")
+    Image.new("RGB", (64, 64), (120, 180, 240)).save(hero_b, format="JPEG")
+    Image.new("RGB", (64, 64), (140, 220, 140)).save(hero_c, format="JPEG")
+
+    anchor_map = {"hero_a": hero_a, "hero_b": hero_b, "hero_c": hero_c}
+    board = {
+        "run_id": "comic_cast",
+        "title": "멀티 캐릭터 테스트",
+        "track": "story_webtoon",
+        "locked_anchor_ids": ["hero_a", "hero_b"],
+        "panels": [
+            {"panel_id": "panel_01", "is_cover": True, "headline_line1": "표지", "visual_prompt": "two heroes"},
+            {
+                "panel_id": "panel_02",
+                "next_hook": "다음 화",
+                "sub_panels": [
+                    {"sub_id": "a", "speech_bubble": "둘이 대화", "visual_prompt": "both heroes"},
+                    {"sub_id": "b", "speech_bubble": "새 주인공 등장", "cast_anchor_ids": ["hero_c"], "visual_prompt": "hero c solo"},
+                ],
+            },
+        ],
+    }
+    (run_dir / "comic_storyboard.json").write_text(json.dumps(board, ensure_ascii=False), encoding="utf-8")
+
+    buf = io.BytesIO()
+    Image.new("RGB", (640, 360), (200, 225, 245)).save(buf, format="PNG")
+    fake_part = MagicMock()
+    fake_part.inline_data.data = buf.getvalue()
+    fake_resp = MagicMock(candidates=[MagicMock(content=MagicMock(parts=[fake_part]))])
+    fake_client = MagicMock()
+    fake_client.models.generate_content.return_value = fake_resp
+
+    with patch("scripts.step_comic.resolve_anchor_image", side_effect=lambda aid: anchor_map.get(aid)):
+        generate_comic("comic_cast", runs_dir=runs_dir, api_key="dummy", fonts_dir=FONTS_DIR, client=fake_client)
+
+    calls = fake_client.models.generate_content.call_args_list
+    assert len(calls) == 3
+    # 표지(panel_01): hero_a + hero_b → [prompt, part_a, part_b]
+    assert len(calls[0].kwargs["contents"]) == 3
+    # panel_02_a: 기본 2인 앵커 → [prompt, part_a, part_b]
+    assert len(calls[1].kwargs["contents"]) == 3
+    # panel_02_b: 컷 전용 cast_anchor_ids=["hero_c"] → [prompt, part_c]
+    assert len(calls[2].kwargs["contents"]) == 2
+

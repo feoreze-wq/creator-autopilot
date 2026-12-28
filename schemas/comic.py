@@ -84,6 +84,7 @@ class SubPanel(BaseModel):
     sfx_text: str = ""
     sfx_position: BubblePosition = BubblePosition.top_left
     narration_box: str = ""
+    cast_anchor_ids: list[str] = Field(default_factory=list)
 
 
 class InfoRow(BaseModel):
@@ -132,6 +133,7 @@ class ComicPanel(BaseModel):
     big_stat_label: str = ""
     show_visual_banner: bool = False
     visual_prompt: str = ""
+    cast_anchor_ids: list[str] = Field(default_factory=list)
     locked: bool = False
 
     @field_validator("panel_id")
@@ -162,6 +164,7 @@ class ComicStoryboard(BaseModel):
     series_id: str | None = None
     episode_no: int | None = None
     locked_anchor_id: str | None = None
+    locked_anchor_ids: list[str] = Field(default_factory=list)
     cta_target: str = ""
     visual_style: VisualStyle = VisualStyle.webtoon_2d
     accent_color_hex: str = "#FFE64C"
@@ -182,3 +185,18 @@ class ComicStoryboard(BaseModel):
                 raise ValueError(f"중복된 panel_id가 있습니다: {panel.panel_id}")
             seen.add(panel.panel_id)
         return self
+
+    def effective_anchor_ids(self, cut_cast_ids: list[str] | None = None) -> list[str]:
+        """컷 전용 cast_anchor_ids가 있으면 우선 사용하고, 없으면 스토리보드 기본 앵커 목록을 반환한다."""
+        raw = cut_cast_ids if cut_cast_ids else [
+            *([self.locked_anchor_id] if self.locked_anchor_id else []),
+            *self.locked_anchor_ids,
+        ]
+        ordered: list[str] = []
+        seen: set[str] = set()
+        for aid in raw:
+            cleaned = (aid or "").strip()
+            if cleaned and cleaned not in seen:
+                ordered.append(cleaned)
+                seen.add(cleaned)
+        return ordered

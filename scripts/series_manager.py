@@ -72,6 +72,8 @@ def create_series(
     product_anchor_id: str | None = None,
     cta_target: str = "",
     world_bible: str = "",
+    story_tone: str = "",
+    protagonist_mode: str = "fixed",
     series_dir: Path | None = None,
 ) -> SeriesPlan:
     path = _resolve_series_path(series_id, series_dir=series_dir)
@@ -87,6 +89,8 @@ def create_series(
         product_anchor_id=product_anchor_id,
         cta_target=cta_target,
         world_bible=world_bible,
+        story_tone=story_tone,
+        protagonist_mode=protagonist_mode,
     )
     save_series(plan, series_dir=series_dir)
     return plan
@@ -180,6 +184,8 @@ def _build_parser() -> argparse.ArgumentParser:
     p_create.add_argument("--anchors", help="쉼표 구분 anchor_id")
     p_create.add_argument("--cta-target", default="")
     p_create.add_argument("--world-bible", default="")
+    p_create.add_argument("--story-tone", default="")
+    p_create.add_argument("--protagonist-mode", choices=["fixed", "rotating"], default="fixed")
 
     p_ep = sub.add_parser("add-episode", help="완료된 에피소드 이력 추가")
     p_ep.add_argument("--series-id", required=True)
@@ -231,6 +237,8 @@ def main(argv: list[str] | None = None) -> int:
                 anchor_ids=anchors,
                 cta_target=args.cta_target,
                 world_bible=args.world_bible,
+                story_tone=args.story_tone,
+                protagonist_mode=args.protagonist_mode,
             )
             print(f"[OK] 시리즈 생성 완료: {plan.series_id} ({plan.title})")
             return 0

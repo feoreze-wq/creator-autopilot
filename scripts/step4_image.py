@@ -58,9 +58,10 @@ def generate_cut_image(
     model_name: str = DEFAULT_GEMINI_IMAGE_MODEL,
     aspect_ratio: str = "9:16",
     ref_image_path: Path | None = None,
+    ref_image_paths: list[Path] | None = None,
     client: Any | None = None,
 ) -> Path:
-    """단일 컷 프롬프트를 GEMINI_API_KEY로 JPEG 이미지로 생성한다 (선택적 참조 이미지 지원)."""
+    """단일 컷 프롬프트를 GEMINI_API_KEY로 JPEG 이미지로 생성한다 (단일/다중 참조 이미지 지원)."""
     if client is None and not api_key.strip():
         raise ImageGenError("GEMINI_API_KEY가 비어 있습니다.")
 
@@ -69,13 +70,22 @@ def generate_cut_image(
         response_modalities=["IMAGE"],
         image_config=types.ImageConfig(aspect_ratio=aspect_ratio),
     )
+    resolved_refs: list[Path] = []
+    seen_refs: set[Path] = set()
+    for candidate in [ref_image_path, *(ref_image_paths or [])]:
+        if candidate is not None and candidate.is_file():
+            key = candidate.resolve()
+            if key not in seen_refs:
+                resolved_refs.append(candidate)
+                seen_refs.add(key)
+
     contents: Any = prompt
-    if ref_image_path is not None and ref_image_path.is_file():
-        mime = "image/jpeg" if ref_image_path.suffix.lower() in {".jpg", ".jpeg"} else "image/png"
-        contents = [
-            prompt,
-            types.Part.from_bytes(data=ref_image_path.read_bytes(), mime_type=mime),
-        ]
+    if resolved_refs:
+        parts: list[Any] = [prompt]
+        for ref_p in resolved_refs:
+            mime = "image/jpeg" if ref_p.suffix.lower() in {".jpg", ".jpeg"} else "image/png"
+            parts.append(types.Part.from_bytes(data=ref_p.read_bytes(), mime_type=mime))
+        contents = parts
     try:
         response = genai_client.models.generate_content(
             model=model_name,
