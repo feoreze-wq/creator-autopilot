@@ -37,6 +37,11 @@ class Cut(BaseModel):
     subtitle_lines: list[str] = Field(default_factory=list, max_length=SUBTITLE_MAX_LINES)
     visual_prompt: str = Field(..., min_length=1)
     sfx_cue: str | None = None
+    voice_name: str | None = None
+    voice_rate: str | None = None
+    voice_pitch: str | None = None
+    subtitle_color_hex: str | None = None
+    context_badge: str | None = None
     anchor_ids: list[str] = Field(default_factory=list)
     mode_override: ProductionMode | None = None
     raw_source_path: str | None = None

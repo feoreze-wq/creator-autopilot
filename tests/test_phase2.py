@@ -670,3 +670,76 @@ def test_step4_omni_full_omni_preset_allows_more_than_3_cuts_and_resets_chain(tm
     # 4번째 컷은 체인 리셋되어 previous_interaction_id 없이 마지막 프레임 참조로만 이어짐
     assert "previous_interaction_id" not in calls[3].kwargs
     assert "previous frame" in calls[3].kwargs["input"][0]["text"]
+
+
+def test_per_cut_voice_context_badge_and_silence_beat(tmp_path: Path) -> None:
+    run_dir = tmp_path / "run_dialogue"
+    run_dir.mkdir(parents=True)
+    cuts = [
+        {
+            "cut_id": "cut_01",
+            "duration_sec": 4.0,
+            "narration": "평화로운 오후",
+            "subtitle_lines": ["평화로운 오후"],
+            "voice_name": "ko-KR-SunHiNeural",
+            "voice_pitch": "+20Hz",
+            "context_badge": "소확행 중",
+            "visual_prompt": "calm cat",
+        },
+        {
+            "cut_id": "cut_02",
+            "duration_sec": 4.0,
+            "narration": "잠깐 얘기할까?",
+            "subtitle_lines": ["잠깐 얘기할까?"],
+            "voice_name": "ko-KR-InJoonNeural",
+            "voice_pitch": "-10Hz",
+            "subtitle_color_hex": "#FFE64C",
+            "context_badge": "사망 플래그",
+            "visual_prompt": "boss shadow",
+        },
+        {
+            "cut_id": "cut_03",
+            "duration_sec": 3.0,
+            "narration": "",
+            "subtitle_lines": ["..."],
+            "context_badge": "인생 주마등",
+            "visual_prompt": "frozen silence",
+        },
+        *[
+            {
+                "cut_id": f"cut_{i:02d}",
+                "duration_sec": 4.0,
+                "narration": f"대사 {i}",
+                "subtitle_lines": [f"대사 {i}"],
+                "visual_prompt": "shot",
+            }
+            for i in range(4, 9)
+        ],
+    ]
+    board = {
+        "run_id": "run_dialogue",
+        "title": "2인 대화 테스트",
+        "hook_text": "잠깐 시간 되세요?",
+        "audio_strategy": "local_tts",
+        "cuts": cuts,
+    }
+    (run_dir / "03_storyboard.json").write_text(json.dumps(board, ensure_ascii=False), encoding="utf-8")
+
+    captured_calls: list[tuple[str, str, str, str]] = []
+
+    def _spy_tts(text: str, out_path: Path, voice: str, rate: str, pitch: str) -> None:
+        captured_calls.append((text, voice, rate, pitch))
+        _mock_tts_fn(text, out_path, voice, rate, pitch)
+
+    generate_tts_for_storyboard("run_dialogue", runs_dir=tmp_path, tts_fn=_spy_tts)
+    assert captured_calls[0][1] == "ko-KR-SunHiNeural" and captured_calls[0][3] == "+20Hz"
+    assert captured_calls[1][1] == "ko-KR-InJoonNeural" and captured_calls[1][3] == "-10Hz"
+    assert all(text != "" for text, *_ in captured_calls)
+
+    ass_text = build_ass_subtitles("run_dialogue", runs_dir=tmp_path, use_whisper=False).read_text(encoding="utf-8")
+    assert "Style: ContextBadge," in ass_text
+    assert ",ContextBadge,,0,0,0,,소확행 중" in ass_text
+    assert ",ContextBadge,,0,0,0,,사망 플래그" in ass_text
+    assert ",ContextBadge,,0,0,0,,인생 주마등" in ass_text
+    assert "&H004CE6FF&" in ass_text
+

@@ -253,6 +253,8 @@ def generate_tts_for_storyboard(
                     "narration": cut.narration,
                     "subtitle_lines": list(cut.subtitle_lines),
                     "sfx_cue": cut.sfx_cue,
+                    "subtitle_color_hex": cut.subtitle_color_hex,
+                    "context_badge": cut.context_badge,
                     "locked": cut.locked,
                     "mode_override": cut.mode_override.value if cut.mode_override else None,
                     "raw_source_path": cut.raw_source_path,
@@ -267,7 +269,10 @@ def generate_tts_for_storyboard(
             cut_wav = audio_dir / f"{cut.cut_id}.wav"
             if cut.narration.strip():
                 raw_tts = audio_dir / f"{cut.cut_id}_raw.mp3"
-                synth(cut.narration.strip(), raw_tts, resolved_voice, resolved_rate, resolved_pitch)
+                cut_voice = cut.voice_name or resolved_voice
+                cut_rate = cut.voice_rate or resolved_rate
+                cut_pitch = cut.voice_pitch or resolved_pitch
+                synth(cut.narration.strip(), raw_tts, cut_voice, cut_rate, cut_pitch)
                 tts_source = raw_tts
                 if profile.trim_silence:
                     trimmed = audio_dir / f"{cut.cut_id}_trimmed.wav"
@@ -292,6 +297,8 @@ def generate_tts_for_storyboard(
                     "narration": cut.narration,
                     "subtitle_lines": list(cut.subtitle_lines),
                     "sfx_cue": cut.sfx_cue,
+                    "subtitle_color_hex": cut.subtitle_color_hex,
+                    "context_badge": cut.context_badge,
                     "locked": cut.locked,
                     "mode_override": cut.mode_override.value if cut.mode_override else None,
                     "raw_source_path": cut.raw_source_path,
@@ -469,6 +476,8 @@ def build_ass_subtitles(
             f"-1,0,0,0,100,100,0,0,{default_border_style},{default_outline},{default_shadow},{alignment},80,{margin_r},{margin_v},1",
             f"Style: TopBanner,{banner_font},{banner_fontsize},{accent_ass},&H000000FF&,{outline_ass},&H96000000&,"
             f"-1,0,0,0,100,100,0,0,{banner_border_style},{banner_outline},{banner_shadow},8,70,70,{SAFE_ZONE_TOP_BANNER_PX},1",
+            f"Style: ContextBadge,{resolved_font},40,&H00141926&,&H000000FF&,&HD8FFFFFF&,&HD8FFFFFF&,"
+            f"-1,0,0,0,100,100,0,0,3,10,0,{alignment},80,{margin_r},{margin_v + fontsize * 2 + 32},1",
             "",
             "[Events]",
             "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
@@ -513,10 +522,20 @@ def build_ass_subtitles(
             start_f = float(cut["start_sec"])
             end_f = float(cut["end_sec"])
             dur_f = end_f - start_f
+            cut_primary_ass = (
+                hex_to_ass_color(str(cut["subtitle_color_hex"]))
+                if cut.get("subtitle_color_hex")
+                else primary_ass
+            )
+            badge_text = str(cut.get("context_badge") or "").strip()
+            if badge_text:
+                sub_events.append(
+                    f"Dialogue: 1,{_format_ass_time(start_f)},{_format_ass_time(end_f)},ContextBadge,,0,0,0,,{badge_text}"
+                )
             if split_subtitles and len(lines) == 2 and dur_f >= 2.2:
                 mid_f = round(start_f + dur_f / 2.0, 3)
                 for seg_start, seg_end, chunk in ((start_f, mid_f, lines[0]), (mid_f, end_f, lines[1])):
-                    styled = f"{POP_IN_TAG}{_highlight_subtitle_text(chunk, primary_ass=primary_ass, accent_ass=accent_ass)}"
+                    styled = f"{POP_IN_TAG}{_highlight_subtitle_text(chunk, primary_ass=cut_primary_ass, accent_ass=accent_ass)}"
                     sub_events.append(
                         f"Dialogue: 0,{_format_ass_time(seg_start)},{_format_ass_time(seg_end)},Default,,0,0,0,,{styled}"
                     )
@@ -527,7 +546,7 @@ def build_ass_subtitles(
                 continue
             start_str = _format_ass_time(start_f)
             end_str = _format_ass_time(end_f)
-            styled = f"{POP_IN_TAG}{_highlight_subtitle_text(text, primary_ass=primary_ass, accent_ass=accent_ass)}"
+            styled = f"{POP_IN_TAG}{_highlight_subtitle_text(text, primary_ass=cut_primary_ass, accent_ass=accent_ass)}"
             sub_events.append(f"Dialogue: 0,{start_str},{end_str},Default,,0,0,0,,{styled}")
 
     events.extend(sub_events)
