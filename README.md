@@ -57,46 +57,23 @@
 │       ├── step3-storyboard/     # 스토리보드 작성·검증 루프
 │       ├── flow-browser/         # Google Flow / Flow Music 회수
 │       └── publish-browser/      # /browser 선행 로그인 게이트 반자동 배포
-├── doc/
-│   └── bootstrap_prompt.md       # 신규 PC 범용 원샷 세팅 프롬프트
-├── schemas/                      # Pydantic 데이터 계약 (SSOT)
-│   ├── anchor.py                 # AnchorPack · CharacterCard
-│   ├── comic.py                  # ComicStoryboard · SubPanel · InfoRow
-│   ├── fact_pack.py              # OpenDART · 정책 뉴스 팩트 계약
-│   ├── publish_pack.py           # SNS · 블로그 배포 표준 계약
-│   ├── run_config.py             # Gate 0 RunConfig
-│   ├── run_state.py              # 실행 상태 · Flow 로그인 잠금
-│   ├── series.py                 # SeriesPlan · EpisodeRecord · Metrics
-│   └── storyboard.py             # Shorts Storyboard 계약
-├── scripts/                      # 실행 모듈 & 검증기
-│   ├── config.py                 # 경로 · 상수 · GenreProfile · VisualStyle SSOT
-│   ├── step0_check.py            # 무과금 환경 검증 · --bootstrap-assets · 온보딩 안내
-│   ├── character_forge.py        # 메인 캐릭터(IP) 생성·잠금 CLI
-│   ├── series_manager.py         # 시리즈(연재 기억) 관리자 CLI
-│   ├── fact_collector.py         # OpenDART · 정책 뉴스 RSS 수집기
-│   ├── hook_miner.py             # YouTube 인기 쇼츠 훅 마이너
-│   ├── flow_download_sync.py     # OS별 Flow 영상/음악 회수 및 검증
-│   ├── step1_collect.py          # Step 1 벤치마크 수집
-│   ├── step2_analyze.py          # Step 2 인기 훅 + Gemini 분석
-│   ├── step3_validate.py         # Step 3 쇼츠 스토리보드 엄격 검증기
-│   ├── step4_audio.py            # Step 4 Audio-First TTS · ASS 투톤 자막
-│   ├── step4_image.py            # Step 4 Gemini 이미지 생성기
-│   ├── step4_omni.py             # Step 4 Gemini Omni Interactions API 생성기
-│   ├── step4_render.py           # Step 4 FFmpeg 합성 · xfade/tpad · QA
-│   ├── step_comic_validate.py    # 만화/카드뉴스 대본 밀도·글리프 검증기
-│   ├── comic_themes.py           # 모던 카드뉴스 테마 렌더러 (magazine_note · chat_ui, $0)
-│   ├── blog_preview_pdf.py       # blog_post.md → Base64 HTML + Chrome headless PDF 미리보기
-│   └── step_comic.py             # 만화/카드뉴스 합성 · 세로 스크롤본 생성기
-├── tests/                        # 단위 테스트 스위트
-├── assets/                       # 로컬 폰트·BGM·SFX·잠긴 앵커 (.gitignore 제외)
-├── data/                         # 시리즈 기억(series/)·훅 라이브러리 (.gitignore 제외)
+├── app/                          # ★ 외부 AI 앱 연결 전용 단일 폴더 (시크릿 0바이트)
+│   ├── doc/
+│   │   ├── bootstrap_prompt.md   # 신규 PC 범용 원샷 세팅 프롬프트
+│   │   └── storycraft_guide.md   # 쇼츠·웹툰·웹소설 통합 작법 SSOT
+│   ├── schemas/                  # Pydantic 데이터 계약 (SSOT)
+│   ├── scripts/                  # 실행 모듈 & 검증기
+│   ├── tests/                    # 단위 테스트 스위트
+│   ├── assets/                   # 로컬 폰트·BGM·SFX·잠긴 앵커 (.gitignore 제외)
+│   ├── data/                     # 시리즈 기억(series/)·훅 라이브러리 (.gitignore 제외)
+│   └── channel_bible.md          # 쇼츠 · 웹툰 · 카드뉴스 제작 규격
 ├── runs/                         # 실행 산출물 (.gitignore 제외)
 │   ├── singles/                  # 단편 산출물
 │   └── series/{series_id}/       # 시리즈 회차별 연속 산출물 (ep01_..., ep02_...)
 ├── AGENTS.md                     # 워크스페이스 공용 에이전트 규칙
-├── channel_bible.md              # 쇼츠 · 웹툰 · 카드뉴스 제작 규격
-├── pyproject.toml                # pytest 설정
+├── pyproject.toml                # pytest 설정 (pythonpath = ["app"])
 ├── requirements.txt              # Python 의존성
+├── .geminiignore                 # 외부 Gemini 앱/CLI 차단 목록
 └── .env.example                  # 환경변수 키 템플릿
 ```
 
@@ -130,7 +107,7 @@ python -m scripts.step0_check --bootstrap-assets
 - 로컬 FFmpeg 기본 BGM/SFX 자동 생성
 - 환경 검증 **`18/18 PASS`** 후 `[NEXT ONBOARDING]`으로 메인 캐릭터·첫 시리즈 생성 안내
 
-> 새 PC에서 폴더·권한 점검과 `.agents/rules/localrule.md` 생성까지 한 번에 진행하려면 `doc/bootstrap_prompt.md`를 에이전트에 그대로 전달하세요.
+> 새 PC에서 폴더·권한 점검과 `.agents/rules/localrule.md` 생성까지 한 번에 진행하려면 `app/doc/bootstrap_prompt.md`를 에이전트에 그대로 전달하세요.
 
 ---
 

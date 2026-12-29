@@ -1,12 +1,12 @@
 ---
 name: auto-webnovel
-description: 연재형 웹소설(1화 3,500~5,000자) 기획·집필·series_manager 떡밥/캐릭터 상태 관리·Gate 1 선검수 스킬. doc/storycraft_guide.md Track C 기준을 강제한다.
+description: 연재형 웹소설(1화 3,500~5,000자) 기획·집필·series_manager 떡밥/캐릭터 상태 관리·Gate 1 선검수 스킬. app/doc/storycraft_guide.md Track C 기준을 강제한다.
 ---
 
 # auto-webnovel
 
 ## 필수 참조 (작법 SSOT)
-- 모든 기획·집필 전에 반드시 **`doc/storycraft_guide.md`**의 **Part 1(공통 3대 나침반) + Part 4(Track C 웹소설 전용) + Part 5(5줄 블루프린트 & 자가 탈락 필터)**를 먼저 적용한다.
+- 모든 기획·집필 전에 반드시 **`app/doc/storycraft_guide.md`**의 **Part 1(공통 3대 나침반) + Part 4(Track C 웹소설 전용) + Part 5(5줄 블루프린트 & 자가 탈락 필터)**를 먼저 적용한다.
 
 ## 실행 절차 (`$0` 대본 선검수 필수)
 1. **시리즈 컨텍스트 확인**:
@@ -16,7 +16,7 @@ description: 연재형 웹소설(1화 3,500~5,000자) 기획·집필·series_man
    - 거대 플롯(로그라인)과 현재 에피소드 아크(10~20화 단위 목표) 안에서 **씬 최대 2~3개**, **핵심 비트 2~3개(`위기 → 계기/반전 → 행동 선언`)**만 배치한다.
    - 첫 3줄 안에 사건 한가운데(`In Media Res`)로 진입하며, 장황한 세계관 설명(인포덤프)을 금지한다.
 3. **자가 탈락 필터 5문항 점검**:
-   - `doc/storycraft_guide.md` Part 5 기준에 하나라도 걸리면 폐기 후 재설계한다.
+   - `app/doc/storycraft_guide.md` Part 5 기준에 하나라도 걸리면 폐기 후 재설계한다.
 4. **Gate 1 (아웃라인 선검수)**:
    - 본문 집필 전에 **5줄 블루프린트 + 씬 2~3개 요약 + 엔딩 절단신공**을 사용자에게 먼저 보여주고 승인을 받는다.
 5. **본문 집필 & 저장**:

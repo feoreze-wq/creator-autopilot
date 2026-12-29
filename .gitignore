@@ -2,16 +2,24 @@
 .env
 .env.*
 !.env.example
+accounts.local.json
+*.key
+*.pem
 .agents/rules/localrule.md
 
 # Virtualenv & caches
 .venv/
+.scratch/
 __pycache__/
 *.py[cod]
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
 *.egg-info/
+
+# Databases
+*.db
+*.sqlite*
 
 # Runtime data & local/large assets
 runs/

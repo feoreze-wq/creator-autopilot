@@ -2,15 +2,22 @@
 .env
 .env.*
 !.env.example
+accounts.local.json
+*.key
+*.pem
 .agents/rules/localrule.md
 
 # Large/runtime/cache directories
 .venv/
+.scratch/
 runs/
 app/assets/audio/
 app/data/
 __pycache__/
 .pytest_cache/
+*.db
+*.sqlite*
+*.log
 *.mp4
 *.mov
 *.wav

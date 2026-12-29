@@ -1,16 +1,16 @@
 ---
 name: step3-storyboard
-description: 02_analyze/synthesis.json과 channel_bible.md, 잠긴 앵커 제약을 반영해 03_storyboard.json을 작성하고 step3_validate ALL PASS까지 최대 3회 자가 수정하는 스킬.
+description: 02_analyze/synthesis.json과 app/channel_bible.md, 잠긴 앵커 제약을 반영해 03_storyboard.json을 작성하고 step3_validate ALL PASS까지 최대 3회 자가 수정하는 스킬.
 ---
 
 # step3-storyboard
 
 ## 입력
-- `doc/storycraft_guide.md` (**필독 SSOT**: Part 1 공통 3대 나침반 + Part 2 Track A 쇼츠 단편·초고속 호기심 완결형 + Part 5 `5줄 블루프린트` & `자가 탈락 필터 5문항`)
+- `app/doc/storycraft_guide.md` (**필독 SSOT**: Part 1 공통 3대 나침반 + Part 2 Track A 쇼츠 단편·초고속 호기심 완결형 + Part 5 `5줄 블루프린트` & `자가 탈락 필터 5문항`)
 - `data/hook_library.json` (인기 채널 검증 훅·오프닝 자막 패턴 라이브러리, 존재 시)
 - `runs/{run_id}/01_collect/fact_pack.json` (정밀 데이터 모드·존재 시)
 - `runs/{run_id}/02_analyze/synthesis.json`
-- `channel_bible.md`
+- `app/channel_bible.md`
 - `runs/{run_id}/00_run_config.json`
 - 잠긴 `AnchorPack` 제약(`anchor_ids`, `product`의 `forbidden_angles`)
 

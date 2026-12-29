@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field, model_validator
 # 모든 경로는 APP_ROOT(코드·문서·데이터)와 PROJECT_ROOT(루트 환경·보안·실행 산출물)에서 동적 계산한다.
 APP_ROOT: Path = Path(__file__).resolve().parent.parent
 PROJECT_ROOT: Path = APP_ROOT.parent
+SECRETS_DIR: Path = PROJECT_ROOT
 SCRIPTS_DIR: Path = APP_ROOT / "scripts"
 SCHEMAS_DIR: Path = APP_ROOT / "schemas"
 TESTS_DIR: Path = APP_ROOT / "tests"
@@ -556,7 +557,7 @@ def _parse_production_mode(raw: str | None) -> ProductionMode:
 
 def load_config(env_file: Path | None = None) -> AppConfig:
     """프로젝트 .env와 현재 환경변수를 읽어 검증된 AppConfig를 반환한다."""
-    target_env = PROJECT_ROOT / ".env" if env_file is None else env_file
+    target_env = SECRETS_DIR / ".env" if env_file is None else env_file
     if target_env.exists():
         load_dotenv(dotenv_path=target_env, override=False)
 

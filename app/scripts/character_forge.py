@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from schemas.anchor import AnchorPack, AssetType, CharacterCard
-from scripts.config import IMAGE_SUFFIXES, LOCKED_ANCHORS_DIR, VisualStyle, load_config, resolve_visual_style_bible
+from scripts.config import IMAGE_SUFFIXES, LOCKED_ANCHORS_DIR, PROJECT_ROOT, VisualStyle, load_config, resolve_visual_style_bible
 from scripts.step4_image import ImageGenError, generate_cut_image
 
 CHARACTER_CARD_FILENAME = "character_card.json"
@@ -47,9 +47,13 @@ def resolve_anchor_image(anchor_id: str, *, anchors_dir: Path | None = None) -> 
     card_path = anchor_folder / CHARACTER_CARD_FILENAME
     if card_path.is_file():
         card = CharacterCard.model_validate(json.loads(card_path.read_text(encoding="utf-8")))
-        primary = Path(card.anchor_pack.original_image_path)
+        raw_primary = Path(card.anchor_pack.original_image_path)
+        primary = raw_primary if raw_primary.is_absolute() else (PROJECT_ROOT / raw_primary)
         if primary.is_file():
             return primary
+        local_fallback = anchor_folder / raw_primary.name
+        if local_fallback.is_file():
+            return local_fallback
     for ext in IMAGE_SUFFIXES:
         for stem in ("sheet", "original"):
             candidate = anchor_folder / f"{stem}{ext}"
@@ -101,11 +105,15 @@ def forge_character(
     except ImageGenError as exc:
         raise CharacterForgeError(f"메인 캐릭터 시트 생성 실패({safe_id}): {exc}") from exc
 
+    try:
+        stored_sheet_path = str(sheet_path.resolve().relative_to(PROJECT_ROOT.resolve()))
+    except ValueError:
+        stored_sheet_path = str(sheet_path)
     pack = AnchorPack(
         anchor_id=safe_id,
         asset_type=AssetType.character,
-        original_image_path=str(sheet_path),
-        generated_sheet_paths=[str(sheet_path)],
+        original_image_path=stored_sheet_path,
+        generated_sheet_paths=[stored_sheet_path],
         qa_score=qa_score,
         locked=True,
         notes=f"{name} ({role})" if role else name,
