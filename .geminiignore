@@ -1,0 +1,20 @@
+# Secrets & local-only rules
+.env
+.env.*
+!.env.example
+.agents/rules/localrule.md
+
+# Large/runtime/cache directories
+.venv/
+runs/
+app/assets/audio/
+app/data/
+__pycache__/
+.pytest_cache/
+*.mp4
+*.mov
+*.wav
+*.mp3
+*.png
+*.jpg
+*.webp

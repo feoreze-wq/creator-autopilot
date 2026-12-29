@@ -1,6 +1,6 @@
 .venv/
 runs/
-assets/audio/
+app/assets/audio/
 *.mp4
 *.mov
 *.wav

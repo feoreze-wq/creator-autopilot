@@ -11,12 +11,13 @@ from pathlib import Path
 from dotenv import load_dotenv
 from pydantic import BaseModel, Field, model_validator
 
-# 모든 경로는 이 파일 기준 PROJECT_ROOT에서 동적 계산한다.
-PROJECT_ROOT: Path = Path(__file__).resolve().parent.parent
-SCRIPTS_DIR: Path = PROJECT_ROOT / "scripts"
-SCHEMAS_DIR: Path = PROJECT_ROOT / "schemas"
-TESTS_DIR: Path = PROJECT_ROOT / "tests"
-DATA_DIR: Path = PROJECT_ROOT / "data"
+# 모든 경로는 APP_ROOT(코드·문서·데이터)와 PROJECT_ROOT(루트 환경·보안·실행 산출물)에서 동적 계산한다.
+APP_ROOT: Path = Path(__file__).resolve().parent.parent
+PROJECT_ROOT: Path = APP_ROOT.parent
+SCRIPTS_DIR: Path = APP_ROOT / "scripts"
+SCHEMAS_DIR: Path = APP_ROOT / "schemas"
+TESTS_DIR: Path = APP_ROOT / "tests"
+DATA_DIR: Path = APP_ROOT / "data"
 SERIES_DIR: Path = DATA_DIR / "series"
 COUPANG_CACHE_DIR: Path = DATA_DIR / "coupang_cache"
 COUPANG_LINKS_PATH: Path = DATA_DIR / "coupang_links.json"
@@ -24,8 +25,8 @@ INPOCK_BOARD_PATH: Path = DATA_DIR / "inpock_board.json"
 RUNS_DIR: Path = PROJECT_ROOT / "runs"
 SINGLES_RUNS_DIR: Path = RUNS_DIR / "singles"
 SERIES_RUNS_DIR: Path = RUNS_DIR / "series"
-DOC_DIR: Path = PROJECT_ROOT / "doc"
-ASSETS_DIR: Path = PROJECT_ROOT / "assets"
+DOC_DIR: Path = APP_ROOT / "doc"
+ASSETS_DIR: Path = APP_ROOT / "assets"
 FONTS_DIR: Path = ASSETS_DIR / "fonts"
 BGM_DIR: Path = ASSETS_DIR / "audio" / "bgm"
 SFX_DIR: Path = ASSETS_DIR / "audio" / "sfx"
@@ -54,7 +55,7 @@ REQUIRED_DIRS: tuple[Path, ...] = (
 REQUIRED_RULE_FILES: tuple[Path, ...] = (
     PROJECT_ROOT / "AGENTS.md",
     RULES_DIR / "localrule.md",
-    PROJECT_ROOT / "channel_bible.md",
+    APP_ROOT / "channel_bible.md",
     DOC_DIR / "bootstrap_prompt.md",
     PROJECT_ROOT / ".env.example",
     PROJECT_ROOT / ".gitignore",

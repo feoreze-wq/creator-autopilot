@@ -1,6 +1,6 @@
 # 새 프로젝트 범용 원샷 부트스트랩 프롬프트 (`bootstrap_prompt.md`)
 
-- **마지막 업데이트**: `2026-12-27`
+- **마지막 업데이트**: `2026-12-29`
 - **용도**: 어느 PC(macOS / Windows / Linux)에서나 새 워크스페이스에 **로컬 격리 · 자동 로드 보안 규칙(`trigger: always_on`) · SSOT 설정 · 무과금 검증기 · Karpathy LLM Wiki 연동 · 문서 자동 동기화 체계**를 프롬프트 한 번으로 구축하는 범용 템플릿입니다.
 - **이식성 원칙**:
   - 개인 PC 절대 경로, 특정 OS 전용 경로, 현재 프로젝트 고유 이름·도메인 전용 패키지, 시크릿(`.env` 실제 값)을 **절대 포함하지 않습니다.**
@@ -64,39 +64,43 @@ doc/bootstrap_prompt.md 읽고 이 PC에 맞게 폴더·권한 확인 후 로컬
   3) `<OPTIONAL_EXTRA_EXTERNAL_PATHS>` (`없음`이면 외부 쓰기 예외는 Obsidian LLM Wiki 경로 1곳만 허용)
 - 필수 폴더가 없거나 OS 권한 거부(예: macOS 개인정보 보호 및 보안 → 파일 및 폴더, Windows UAC/Defender, Linux chmod)가 발생하면 **즉시 중단**하고, 부족한 폴더·권한 목록과 해결 방법을 안내한 뒤 사용자 확인을 받고 진행해.
 
-[1. 표준 디렉터리 및 파일 트리]
-현재 워크스페이스 루트(.) 내부에 아래 구조를 생성해:
+[1. 표준 디렉터리 및 파일 트리 (보안·소스 분리 표준: 루트 `.env` + `app/` 일체형)]
+현재 워크스페이스 루트(.) 내부에 아래 구조를 생성해. 외부 AI 앱(예: Gemini 앱)에는 `app/` 폴더 1개만 연결해 소스·문서·테스트·데이터를 함께 활용하면서도, 루트의 `.env` 시크릿 노출을 물리적으로 0% 차단한다:
 .
 ├── .agents/
 │   ├── rules/
 │   │   └── localrule.md          # trigger: always_on (Antigravity 매 세션 자동 로드)
 │   └── skills/                   # 프로젝트 전용 로컬 스킬 디렉터리
-├── doc/
-│   └── bootstrap_prompt.md       # 이 범용 템플릿 (개인 경로·시크릿·도메인 고유값 금지)
-├── scripts/
-│   ├── __init__.py
-│   ├── config.py                 # SSOT 설정 및 PROJECT_ROOT 경계 가드
-│   └── step0_check.py            # 무과금 환경·규칙·권한 검증기
-├── schemas/
-│   └── __init__.py
-├── tests/
-│   └── test_phase0.py            # 경로 격리·설정·규칙 자동 로드·이식성 단위 테스트
-├── data/
-├── runs/
+├── app/                          # ★ 외부 AI 앱 연결 전용 단일 폴더 (시크릿 0바이트)
+│   ├── doc/
+│   │   └── bootstrap_prompt.md   # 이 범용 템플릿 (개인 경로·시크릿·도메인 고유값 금지)
+│   ├── scripts/
+│   │   ├── __init__.py
+│   │   ├── config.py             # SSOT 설정 (APP_ROOT + PROJECT_ROOT 경계 가드)
+│   │   └── step0_check.py        # 무과금 환경·규칙·권한 검증기
+│   ├── schemas/
+│   │   └── __init__.py
+│   ├── tests/
+│   │   └── test_phase0.py        # 경로 격리·설정·규칙 자동 로드·이식성 단위 테스트
+│   ├── data/
+│   └── assets/                   # (선택 — 미디어 프로젝트용: fonts/, audio/bgm/, audio/sfx/)
+├── runs/                         # 대용량 실행 산출물 (AI 앱 업로드 제외)
 │   ├── singles/                  # 단편 실행 산출물
 │   └── series/                   # 시리즈 회차별 연속 산출물
-├── assets/                       # (선택 — 미디어 프로젝트용: fonts/, audio/bgm/, audio/sfx/)
 ├── requirements.txt              # 로컬 의존성 목록 (pip install -r requirements.txt)
-├── pyproject.toml                # pytest pythonpath = ["."] 등 최소 프로젝트 설정
+├── pyproject.toml                # pytest pythonpath = ["app"], testpaths = ["app/tests"]
 ├── AGENTS.md                     # 워크스페이스 최상위 에이전트 규칙
+├── .env                          # 보안·환경변수 실제 값 (루트 전용 격리, Git/AI 앱 제외)
 ├── .env.example                  # 환경변수 키 템플릿 (플레이스홀더만 기록)
 ├── .gitignore
-└── .antigravityignore
+├── .antigravityignore
+└── .geminiignore                 # 외부 Gemini 앱/CLI용 차단 목록 (.env, runs/, .venv/)
 
 [2. 워크스페이스 로컬 격리 및 코드 품질 원칙]
 - 글로벌 설치·전역 설정(전역 pip/npm, 전역 에이전트 플러그인/규칙, 시스템 기본 폴더 변경)을 절대 수행하지 마.
-- 가상환경(.venv 또는 프로젝트 로컬 패키지 매니저)을 워크스페이스 내부에만 생성하고 `<RUNTIME_AND_PACKAGES>`를 로컬 설치해.
-- 모든 경로·상수·모델명·예산은 `scripts/config.py` 단일 출처(SSOT)에서 관리하고, 경로는 `Path(__file__).resolve().parent.parent`(`PROJECT_ROOT`) 기준으로 동적 계산해.
+- 가상환경(.venv 또는 프로젝트 로컬 패키지 매니저)을 워크스페이스 루트 내부에만 생성하고 `<RUNTIME_AND_PACKAGES>`를 로컬 설치해.
+- `pyproject.toml`에 `pythonpath = ["app"]`, `testpaths = ["app/tests"]`를 설정하고, `.venv`의 `site-packages/`에 `<project>_app.pth`(내용: `app/` 절대 경로)를 추가해 루트에서 `python -m scripts.xxx`와 `pytest`가 즉시 동작하도록 구성해.
+- 모든 경로·상수·모델명·예산은 `app/scripts/config.py` 단일 출처(SSOT)에서 관리하고, 코드·문서·데이터는 `APP_ROOT = Path(__file__).resolve().parent.parent`, 루트 환경·보안·`runs/`는 `PROJECT_ROOT = APP_ROOT.parent` 기준으로 동적 계산해.
 - 광범위한 예외 무음 처리(`except Exception: pass`) 금지. 예상 오류만 명시적으로 처리하고 실패 사유를 출력해.
 
 [3. `.agents/rules/localrule.md` 상세 규격 — 매 세션 자동 적용 필수]

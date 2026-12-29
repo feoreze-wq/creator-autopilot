@@ -16,9 +16,10 @@ __pycache__/
 # Runtime data & local/large assets
 runs/
 data/
-assets/audio/
-assets/fonts/
-assets/locked_anchors/
+app/data/
+app/assets/audio/
+app/assets/fonts/
+app/assets/locked_anchors/
 
 # Media, fonts, temporary & log files
 *.mp4

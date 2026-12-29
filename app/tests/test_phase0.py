@@ -14,6 +14,8 @@ from schemas.run_config import EnginePreset, RunConfig, TopicMode
 from schemas.run_state import load_run_state, set_flow_login_confirmed
 from schemas.storyboard import AudioStrategy, Cut, Storyboard
 from scripts.config import (
+    APP_ROOT,
+    DOC_DIR,
     PROJECT_ROOT,
     ProductionMode,
     ensure_within_workspace,
@@ -29,8 +31,8 @@ from scripts.flow_download_sync import (
 
 
 def test_ensure_within_workspace_allows_inside_and_blocks_outside() -> None:
-    inside = ensure_within_workspace("scripts/config.py")
-    assert inside == (PROJECT_ROOT / "scripts" / "config.py").resolve()
+    inside = ensure_within_workspace("app/scripts/config.py")
+    assert inside == (APP_ROOT / "scripts" / "config.py").resolve()
 
     with pytest.raises(ValueError, match="워크스페이스 외부"):
         ensure_within_workspace(PROJECT_ROOT.parent / "outside.txt")
@@ -255,7 +257,7 @@ def test_localrule_bootstrap_prompt_and_wiki_config(monkeypatch: pytest.MonkeyPa
     assert "trigger: always_on" in localrule_path.read_text(encoding="utf-8")
     assert not (PROJECT_ROOT / "localrule.md").exists()
 
-    bootstrap_path = PROJECT_ROOT / "doc" / "bootstrap_prompt.md"
+    bootstrap_path = DOC_DIR / "bootstrap_prompt.md"
     assert bootstrap_path.is_file()
     bootstrap_text = bootstrap_path.read_text(encoding="utf-8")
     assert "<OBSIDIAN_WIKI_DIR>" in bootstrap_text
